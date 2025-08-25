@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC010: 類似・補完関係社員検索</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-6xl mx-auto p-6" x-data="similaritySearchData()">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">類似・補完関係社員検索</h1>
+            <p class="text-gray-600">ベクトルデータベースを活用した高速な類似度検索で、適切な人材を発見します</p>
+        </div>
+
+        <!-- Search Configuration -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6" x-show="step === 1">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">検索方法選択</h2>
+            
+            <!-- Search Type Selection -->
+            <div class="mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button @click="searchType = 'employee'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors text-left"
+                            :class="searchType === 'employee' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-gray-900">社員ベース検索</h3>
+                                <p class="text-sm text-gray-600">特定の社員を基準とした検索</p>
+                            </div>
+                        </div>
+                    </button>
+                    <button @click="searchType = 'traits'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors text-left"
+                            :class="searchType === 'traits' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-gray-900">特性ベース検索</h3>
+                                <p class="text-sm text-gray-600">理想的な特性プロファイルを基準</p>
+                            </div>
+                        </div>
+                    </button>
+                    <button @click="searchType = 'team'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors text-left"
+                            :class="searchType === 'team' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-gray-900">チーム補完検索</h3>
+                                <p class="text-sm text-gray-600">既存チームの補完メンバー検索</p>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Employee-based Search -->
+            <div x-show="searchType === 'employee'" class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">基準社員の選択</h3>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4" 
+                     :class="baseEmployee.id ? 'border-blue-500 bg-blue-50' : ''">
+                    <div x-show="!baseEmployee.id" class="text-center">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <button @click="showEmployeeModal = true" class="text-blue-600 hover:text-blue-800 font-medium">
+                            基準となる社員を選択
+                        </button>
+                    </div>
+                    <div x-show="baseEmployee.id" class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                <span class="text-white font-semibold" x-text="baseEmployee.name ? baseEmployee.name.split(' ')[0] : ''"></span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900" x-text="baseEmployee.name"></h4>
+                                <p class="text-sm text-gray-600" x-text="baseEmployee.department + ' / ' + baseEmployee.position"></p>
+                            </div>
+                        </div>
+                        <button @click="baseEmployee = {}" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Traits-based Search -->
+            <div x-show="searchType === 'traits'" class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">理想的な特性プロファイル</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-medium text-gray-900 mb-2">ストレングスファインダー</h4>
+                        <div class="space-y-2">
+                            <template x-for="trait in ['責任感', '達成欲', '戦略性', '学習欲', '個別化']" :key="trait">
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" class="rounded">
+                                    <span class="text-sm" x-text="trait"></span>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-900 mb-2">FFS理論5因子</h4>
+                        <div class="space-y-3">
+                            <template x-for="factor in ['凝縮性', '受容性', '弁別性', '拡散性', '保全性']" :key="factor">
+                                <div class="flex items-center space-x-3">
+                                    <label class="w-16 text-sm" x-text="factor"></label>
+                                    <input type="range" min="0" max="10" value="5" class="flex-1">
+                                    <span class="w-8 text-sm text-gray-600">5</span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team-based Search -->
+            <div x-show="searchType === 'team'" class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">既存チームメンバー</h3>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <template x-for="member in teamMembers" :key="member.id">
+                            <div class="flex items-center space-x-3 p-2 bg-gray-50 rounded">
+                                <div class="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-sm font-semibold" x-text="member.name.split(' ')[0]"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-900" x-text="member.name"></h4>
+                                    <p class="text-xs text-gray-600" x-text="member.department"></p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <button @click="showTeamModal = true" class="mt-3 text-blue-600 hover:text-blue-800 text-sm">
+                        + メンバーを追加
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Settings -->
+            <div class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">検索設定</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">検索タイプ</label>
+                        <select x-model="searchMode" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="similar">類似社員検索</option>
+                            <option value="complementary">補完関係検索</option>
+                            <option value="both">両方</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">検索対象</label>
+                        <select x-model="searchScope" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="all">全社員</option>
+                            <option value="department">同一部署</option>
+                            <option value="other_department">他部署</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">結果件数</label>
+                        <select x-model="resultLimit" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="5">上位5件</option>
+                            <option value="10">上位10件</option>
+                            <option value="20">上位20件</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-3">
+                <button @click="step = 0" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                    キャンセル
+                </button>
+                <button @click="executeSearch" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    検索実行
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Results -->
+        <div class="space-y-6" x-show="step === 2">
+            <!-- Search Summary -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">検索結果</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-blue-600">12</div>
+                        <div class="text-sm text-gray-600">類似社員</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-green-600">8</div>
+                        <div class="text-sm text-gray-600">補完関係社員</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-purple-600">0.8s</div>
+                        <div class="text-sm text-gray-600">検索時間</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button @click="resultView = 'similar'" 
+                                class="px-4 py-2 rounded-md transition-colors"
+                                :class="resultView === 'similar' ? 'bg-blue-100 text-blue-800' : 'text-gray-600 hover:bg-gray-100'">
+                            類似社員
+                        </button>
+                        <button @click="resultView = 'complementary'" 
+                                class="px-4 py-2 rounded-md transition-colors"
+                                :class="resultView === 'complementary' ? 'bg-green-100 text-green-800' : 'text-gray-600 hover:bg-gray-100'">
+                            補完関係
+                        </button>
+                        <button @click="resultView = 'recommended'" 
+                                class="px-4 py-2 rounded-md transition-colors"
+                                :class="resultView === 'recommended' ? 'bg-purple-100 text-purple-800' : 'text-gray-600 hover:bg-gray-100'">
+                            推奨ランキング
+                        </button>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button @click="exportResults" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                            結果をエクスポート
+                        </button>
+                        <button @click="saveSearch" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                            検索履歴に保存
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results List -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4" x-text="getResultTitle()"></h3>
+                <div class="space-y-4">
+                    <template x-for="(result, index) in getCurrentResults()" :key="result.id">
+                        <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                             @click="showDetail(result)">
+                            <div class="flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm font-medium text-gray-500" x-text="index + 1"></span>
+                                    <div class="w-10 h-10 bg-gray-500 rounded-full flex items-center justify-center">
+                                        <span class="text-white font-semibold" x-text="result.name.split(' ')[0]"></span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-900" x-text="result.name"></h4>
+                                    <p class="text-sm text-gray-600" x-text="result.department + ' / ' + result.position"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-6">
+                                <div class="text-center">
+                                    <div class="text-lg font-semibold" 
+                                         :class="result.score >= 90 ? 'text-green-600' : result.score >= 70 ? 'text-yellow-600' : 'text-orange-600'"
+                                         x-text="result.score + '%'"></div>
+                                    <div class="text-xs text-gray-500">適合度</div>
+                                </div>
+                                <div class="flex space-x-1">
+                                    <template x-for="trait in result.traits.slice(0, 2)" :key="trait">
+                                        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded" x-text="trait"></span>
+                                    </template>
+                                </div>
+                                <div class="text-gray-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Usage Recommendations -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">活用提案</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h4 class="font-semibold text-blue-900 mb-2">メンター・メンティーマッチング</h4>
+                        <p class="text-sm text-gray-700 mb-2">
+                            高い類似度を示す社員同士は、相互理解がしやすく、効果的なメンタリング関係を築けます。
+                        </p>
+                        <button class="text-blue-600 hover:text-blue-800 text-sm">詳細を見る →</button>
+                    </div>
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h4 class="font-semibold text-green-900 mb-2">プロジェクトチーム編成</h4>
+                        <p class="text-sm text-gray-700 mb-2">
+                            補完関係の社員を組み合わせることで、バランスの取れたチームを構成できます。
+                        </p>
+                        <button class="text-green-600 hover:text-green-800 text-sm">詳細を見る →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-between">
+                <button @click="step = 1" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                    新しい検索
+                </button>
+                <div class="flex space-x-2">
+                    <button @click="performTeamAnalysis" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
+                        チーム分析へ
+                    </button>
+                    <button @click="performCompatibility" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        相性診断へ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Selection Modal -->
+        <div x-show="showEmployeeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+                <div class="p-6 border-b">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">社員選択</h3>
+                        <button @click="showEmployeeModal = false" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-3">
+                        <template x-for="emp in employeeList" :key="emp.id">
+                            <div class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                                 @click="selectBaseEmployee(emp)">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center">
+                                        <span class="text-white text-sm font-semibold" x-text="emp.name.split(' ')[0]"></span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900" x-text="emp.name"></h4>
+                                        <p class="text-sm text-gray-600" x-text="emp.department + ' / ' + emp.position"></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-1">
+                                    <template x-for="trait in emp.traits.slice(0, 2)" :key="trait">
+                                        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded" x-text="trait"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function similaritySearchData() {
+            return {
+                step: 1, // 1: configuration, 2: results
+                searchType: 'employee',
+                searchMode: 'similar',
+                searchScope: 'all',
+                resultLimit: 10,
+                baseEmployee: {},
+                teamMembers: [],
+                showEmployeeModal: false,
+                showTeamModal: false,
+                resultView: 'similar',
+                
+                employeeList: [
+                    { id: 1, name: '田中 太郎', department: '営業部', position: '主任', traits: ['責任感', '達成欲'] },
+                    { id: 2, name: '佐藤 花子', department: '企画部', position: '課長', traits: ['戦略性', '学習欲'] },
+                    { id: 3, name: '山田 次郎', department: '技術部', position: '係長', traits: ['内省', '慎重さ'] },
+                    { id: 4, name: '鈴木 三郎', department: '人事部', position: '主任', traits: ['個別化', '包含'] },
+                    { id: 5, name: '高橋 美香', department: '営業部', position: '課長', traits: ['指令性', '自我'] }
+                ],
+                
+                similarResults: [
+                    { id: 11, name: '松本 一郎', department: '営業部', position: '係長', traits: ['責任感', '調和性'], score: 92 },
+                    { id: 12, name: '中村 美智子', department: '企画部', position: '主任', traits: ['達成欲', '責任感'], score: 88 },
+                    { id: 13, name: '伊藤 健太', department: '技術部', position: '主任', traits: ['責任感', '慎重さ'], score: 85 }
+                ],
+                
+                complementaryResults: [
+                    { id: 21, name: '小林 直美', department: '企画部', position: '課長', traits: ['戦略性', '指令性'], score: 89 },
+                    { id: 22, name: '渡辺 雄二', department: '技術部', position: '係長', traits: ['分析思考', '内省'], score: 82 },
+                    { id: 23, name: '加藤 恵子', department: '人事部', position: '主任', traits: ['個別化', '包含'], score: 78 }
+                ],
+                
+                selectBaseEmployee(employee) {
+                    this.baseEmployee = employee;
+                    this.showEmployeeModal = false;
+                },
+                
+                executeSearch() {
+                    if (this.searchType === 'employee' && !this.baseEmployee.id) {
+                        alert('基準となる社員を選択してください');
+                        return;
+                    }
+                    this.step = 2;
+                },
+                
+                getCurrentResults() {
+                    if (this.resultView === 'similar') {
+                        return this.similarResults;
+                    } else if (this.resultView === 'complementary') {
+                        return this.complementaryResults;
+                    } else {
+                        return [...this.similarResults, ...this.complementaryResults]
+                            .sort((a, b) => b.score - a.score);
+                    }
+                },
+                
+                getResultTitle() {
+                    if (this.resultView === 'similar') {
+                        return '類似社員一覧';
+                    } else if (this.resultView === 'complementary') {
+                        return '補完関係社員一覧';
+                    } else {
+                        return '推奨ランキング';
+                    }
+                },
+                
+                showDetail(result) {
+                    alert(`${result.name}の詳細情報を表示します`);
+                },
+                
+                exportResults() {
+                    alert('検索結果をエクスポートします');
+                },
+                
+                saveSearch() {
+                    alert('検索履歴に保存しました');
+                },
+                
+                performTeamAnalysis() {
+                    alert('チーム分析機能に移動します');
+                },
+                
+                performCompatibility() {
+                    alert('相性診断機能に移動します');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

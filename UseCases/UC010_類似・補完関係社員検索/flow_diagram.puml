@@ -1,0 +1,210 @@
+@startuml UC010_類似・補完関係社員検索
+
+title UC010: 類似・補完関係社員検索フロー
+
+actor ユーザー
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "検索サービス" as Search
+participant "ベクトル検索エンジン" as Vector
+participant "AI推論エンジン" as AI
+participant "分析エンジン" as Analysis
+database "社員DB" as DB
+database "特性DB" as TraitDB
+database "ベクトルDB" as VectorDB
+database "検索履歴DB" as SearchDB
+
+== 検索開始 ==
+
+ユーザー -> UI: 「類似・補完検索」メニュー選択
+UI -> Auth: 権限確認
+Auth -> UI: 権限情報
+
+UI -> ユーザー: 検索方法選択画面
+ユーザー -> UI: 検索タイプ選択
+note right
+- 社員ベース検索
+- 特性ベース検索
+- チーム補完検索
+end note
+
+== 検索条件設定 ==
+
+alt 社員ベース検索
+    UI -> DB: 選択可能社員一覧取得
+    DB -> UI: 社員一覧（権限フィルタ済み）
+    UI -> ユーザー: 基準社員選択画面
+    ユーザー -> UI: 基準社員選択
+    UI -> ユーザー: 検索条件設定画面
+    ユーザー -> UI: 検索対象・除外条件設定
+    
+else 特性ベース検索
+    UI -> TraitDB: 特性マスタ取得
+    TraitDB -> UI: 資質・因子一覧
+    UI -> ユーザー: 理想特性プロファイル設定画面
+    ユーザー -> UI: 特性値・重み付け設定
+    
+else チーム補完検索
+    UI -> DB: 選択可能社員一覧取得
+    DB -> UI: 社員一覧
+    UI -> ユーザー: チームメンバー選択画面
+    ユーザー -> UI: 既存チームメンバー選択
+    UI -> ユーザー: 補完特性設定画面
+    ユーザー -> UI: 補完領域・優先度設定
+end
+
+== 過去検索履歴確認 ==
+
+UI -> SearchDB: 類似検索履歴取得
+SearchDB -> UI: 検索履歴
+
+alt 類似検索履歴あり
+    UI -> ユーザー: 「過去結果参照」オプション提示
+    ユーザー -> UI: 選択（新規検索/過去参照/条件変更）
+    
+    alt 過去結果参照
+        UI -> SearchDB: 過去結果取得
+        SearchDB -> UI: 検索結果
+        UI -> ユーザー: 過去結果表示
+        note right: 検索完了（後続処理スキップ）
+    end
+end
+
+== 検索実行 ==
+
+ユーザー -> UI: 「検索実行」クリック
+UI -> Search: 検索リクエスト
+Search -> UI: 検索進捗表示
+
+== ベクトル検索処理 ==
+
+alt 社員ベース検索
+    Search -> TraitDB: 基準社員特性取得
+    TraitDB -> Search: 基準特性データ
+    Search -> Vector: 基準ベクトル生成
+    Vector -> Search: 基準ベクトル
+    
+else 特性ベース検索
+    Search -> Vector: 理想特性ベクトル生成
+    Vector -> Search: 理想ベクトル
+    
+else チーム補完検索
+    Search -> TraitDB: チームメンバー特性取得
+    TraitDB -> Search: チーム特性データ
+    Search -> Analysis: チーム特性分析
+    Analysis -> Search: 不足特性分析
+    Search -> Vector: 補完ベクトル生成
+    Vector -> Search: 補完ベクトル
+end
+
+Search -> VectorDB: 類似度検索実行
+VectorDB -> VectorDB: ベクトル類似度計算
+VectorDB -> Search: 類似度ランキング
+
+Search -> Vector: 補完度計算
+Vector -> Vector: 補完関係評価
+Vector -> Search: 補完度スコア
+
+== 結果後処理 ==
+
+Search -> Auth: 検索結果権限フィルタリング
+Auth -> Search: フィルタ結果
+
+Search -> Search: 重複除外・ランキング調整
+Search -> Analysis: 詳細分析実行
+Analysis -> Search: 分析結果
+
+Search -> SearchDB: 検索結果保存
+SearchDB -> Search: 保存完了
+
+== 結果表示 ==
+
+Search -> UI: 検索結果
+UI -> ユーザー: 結果表示画面
+
+note right
+- 類似社員リスト
+- 補完関係社員リスト
+- 推奨ランキング
+- 特性比較チャート
+- 類似度マップ
+end note
+
+== 詳細分析 ==
+
+ユーザー -> UI: 特定候補者選択
+UI -> Search: 詳細分析リクエスト
+Search -> Analysis: 詳細比較分析
+Analysis -> Search: 詳細分析結果
+
+Search -> AI: 推奨理由生成リクエスト
+AI -> AI: 自然言語説明生成
+AI -> Search: 推奨理由・活用提案
+
+Search -> UI: 詳細分析結果
+UI -> ユーザー: 詳細分析画面表示
+
+== 結果活用 ==
+
+ユーザー -> UI: 結果活用選択
+
+opt 結果保存・共有
+    UI -> SearchDB: 候補者リスト保存
+    SearchDB -> UI: 保存完了
+    
+    UI -> Auth: 共有権限確認
+    Auth -> UI: 共有権限
+    UI -> ユーザー: 共有対象選択
+    ユーザー -> UI: 共有設定
+    UI -> Search: 共有実行
+end
+
+opt 実践的活用支援
+    UI -> AI: 活用提案生成
+    AI -> AI: メンターマッチング提案
+    AI -> AI: プロジェクト編成提案
+    AI -> UI: 活用提案
+    UI -> ユーザー: 活用支援画面
+end
+
+== 例外処理 ==
+
+alt ベクトルDB障害
+    VectorDB -> Search: 接続エラー
+    Search -> Search: 属性ベース検索に切り替え
+    Search -> UI: 限定検索実行通知
+    UI -> ユーザー: 簡易検索結果表示
+end
+
+alt 検索結果が少ない
+    Search -> UI: 結果不足警告
+    UI -> ユーザー: 検索条件緩和提案
+    ユーザー -> UI: 条件調整選択
+    
+    alt 条件緩和
+        UI -> Search: 緩和条件での再検索
+        Search -> VectorDB: 再検索実行
+        VectorDB -> Search: 追加結果
+    end
+end
+
+alt 大量検索・パフォーマンス低下
+    Search -> Search: 検索キューへ登録
+    Search -> UI: 待機時間通知
+    UI -> ユーザー: バックグラウンド処理選択
+    
+    opt バックグラウンド処理
+        Search -> Search: 非同期検索実行
+        Search -> UI: 完了通知
+        UI -> ユーザー: 完了通知・結果表示
+    end
+end
+
+alt 不正検索パラメータ
+    Search -> UI: 入力値検証エラー
+    UI -> ユーザー: エラー表示・修正提案
+    ユーザー -> UI: 条件修正
+    UI -> Search: 修正条件での検索
+end
+
+@enduml

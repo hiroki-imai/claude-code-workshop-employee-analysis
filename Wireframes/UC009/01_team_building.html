@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC009: チームビルディング診断</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-7xl mx-auto p-6" x-data="teamBuildingData()">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">チームビルディング診断</h1>
+            <p class="text-gray-600">チームメンバーの特性バランスを分析し、効果的なチーム運営を支援します</p>
+        </div>
+
+        <!-- Team Setup -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6" x-show="step === 1">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">チーム構成設定</h2>
+            
+            <!-- Team Selection Method -->
+            <div class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">設定方法</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button @click="setupMethod = 'manual'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                            :class="setupMethod === 'manual' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="text-center">
+                            <svg class="w-8 h-8 mx-auto mb-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                            </svg>
+                            <h4 class="font-medium">手動選択</h4>
+                            <p class="text-sm text-gray-600">個別に社員を選択</p>
+                        </div>
+                    </button>
+                    <button @click="setupMethod = 'department'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                            :class="setupMethod === 'department' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="text-center">
+                            <svg class="w-8 h-8 mx-auto mb-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                            </svg>
+                            <h4 class="font-medium">部署選択</h4>
+                            <p class="text-sm text-gray-600">既存の部署から選択</p>
+                        </div>
+                    </button>
+                    <button @click="setupMethod = 'project'" 
+                            class="p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                            :class="setupMethod === 'project' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                        <div class="text-center">
+                            <svg class="w-8 h-8 mx-auto mb-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <h4 class="font-medium">プロジェクト選択</h4>
+                            <p class="text-sm text-gray-600">過去のプロジェクトから選択</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Team Members -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-lg font-medium text-gray-900">チームメンバー</h3>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-gray-600">
+                            選択中: <span class="font-semibold" x-text="selectedMembers.length"></span>人
+                        </span>
+                        <button @click="showMemberModal = true" class="text-blue-600 hover:text-blue-800">
+                            <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            メンバー追加
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <template x-for="member in selectedMembers" :key="member.id">
+                        <div class="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-sm font-semibold" x-text="member.name.split(' ')[0]"></span>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-900" x-text="member.name"></h4>
+                                    <p class="text-xs text-gray-600" x-text="member.department"></p>
+                                </div>
+                            </div>
+                            <button @click="removeMember(member.id)" class="text-red-500 hover:text-red-700">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Team Settings -->
+            <div class="mb-6" x-show="selectedMembers.length > 0">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">チーム設定</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">チーム名</label>
+                        <input type="text" x-model="teamName" placeholder="例: 新製品開発チーム"
+                               class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">分析タイプ</label>
+                        <select x-model="analysisType" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="basic">基本分析</option>
+                            <option value="detailed">詳細分析</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-3">
+                <button @click="step = 0" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                    キャンセル
+                </button>
+                <button @click="startAnalysis" :disabled="selectedMembers.length < 2" 
+                        class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                    分析開始
+                </button>
+            </div>
+        </div>
+
+        <!-- Analysis Results -->
+        <div class="space-y-6" x-show="step === 2">
+            <!-- Team Overview -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">チーム概要</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-blue-600" x-text="selectedMembers.length"></div>
+                        <div class="text-sm text-gray-600">メンバー数</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-green-600">78</div>
+                        <div class="text-sm text-gray-600">チーム力スコア</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-purple-600">85</div>
+                        <div class="text-sm text-gray-600">多様性指数</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-orange-600">72</div>
+                        <div class="text-sm text-gray-600">バランス指数</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Characteristics -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Strengths Distribution -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">資質分布</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700">実行力</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-blue-500 h-2 rounded-full" style="width: 60%"></div>
+                                </div>
+                                <span class="text-sm text-gray-600">60%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700">影響力</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-green-500 h-2 rounded-full" style="width: 40%"></div>
+                                </div>
+                                <span class="text-sm text-gray-600">40%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700">人間関係構築力</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-purple-500 h-2 rounded-full" style="width: 80%"></div>
+                                </div>
+                                <span class="text-sm text-gray-600">80%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700">戦略的思考力</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-orange-500 h-2 rounded-full" style="width: 70%"></div>
+                                </div>
+                                <span class="text-sm text-gray-600">70%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FFS Analysis -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">FFS因子分析</h3>
+                    <div class="relative h-64">
+                        <canvas id="ffsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Strengths & Weaknesses -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">チームの強み</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-green-800">高い人間関係構築力</h4>
+                                <p class="text-sm text-gray-600">メンバー間の信頼関係が築きやすい</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-green-800">バランスの取れた戦略的思考</h4>
+                                <p class="text-sm text-gray-600">長期的な視点で計画を立てられる</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-green-800">協調性の高さ</h4>
+                                <p class="text-sm text-gray-600">チーム内の調和を重視する文化</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">改善点・課題</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-yellow-800">影響力の不足</h4>
+                                <p class="text-sm text-gray-600">対外的な発信力や交渉力が弱い</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-yellow-800">実行力の偏り</h4>
+                                <p class="text-sm text-gray-600">一部メンバーに負荷が集中する可能性</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+                            <div>
+                                <h4 class="font-medium text-yellow-800">変化への対応</h4>
+                                <p class="text-sm text-gray-600">急激な変化に対する適応力が課題</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Recommendations -->
+            <div class="bg-white rounded-lg shadow p-6" x-show="analysisType === 'detailed'">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">AI最適化提案</h3>
+                <div class="space-y-6">
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h4 class="font-semibold text-blue-900 mb-2">チーム運営の推奨事項</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• 月1回の定期的なチームビルディング活動で関係性を強化</li>
+                            <li>• 各メンバーの強みを活かした役割分担の明確化</li>
+                            <li>• 外部とのコミュニケーションを担当する窓口の設置</li>
+                        </ul>
+                    </div>
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h4 class="font-semibold text-green-900 mb-2">追加メンバーの推奨</h4>
+                        <p class="text-sm text-gray-700">
+                            影響力の強化のため、「指令性」や「自我」を上位資質に持つメンバーの追加を検討してください。
+                            具体的には営業部の山田さんや企画部の鈴木さんが適任です。
+                        </p>
+                    </div>
+                    <div class="border-l-4 border-purple-500 pl-4">
+                        <h4 class="font-semibold text-purple-900 mb-2">コミュニケーション戦略</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• 週次の進捗共有会議で情報の透明性を確保</li>
+                            <li>• 意思決定プロセスの明文化と共有</li>
+                            <li>• 各メンバーのフィードバック方法の個別化</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-between">
+                <button @click="step = 1" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                    設定に戻る
+                </button>
+                <div class="flex space-x-2">
+                    <button @click="saveAnalysis" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        分析結果を保存
+                    </button>
+                    <button @click="exportReport" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        レポート出力
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Member Selection Modal -->
+        <div x-show="showMemberModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-lg max-w-4xl w-full max-h-96 overflow-y-auto">
+                <div class="p-6 border-b">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">メンバー選択</h3>
+                        <button @click="showMemberModal = false" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <template x-for="emp in employeeList" :key="emp.id">
+                            <div class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50"
+                                 :class="selectedMembers.find(m => m.id === emp.id) ? 'border-blue-500 bg-blue-50' : ''">
+                                <div class="flex items-center space-x-3">
+                                    <input type="checkbox" :checked="selectedMembers.find(m => m.id === emp.id)" 
+                                           @change="toggleMember(emp)" class="rounded">
+                                    <div class="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center">
+                                        <span class="text-white text-sm font-semibold" x-text="emp.name.split(' ')[0]"></span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900" x-text="emp.name"></h4>
+                                        <p class="text-sm text-gray-600" x-text="emp.department + ' / ' + emp.position"></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-1">
+                                    <template x-for="trait in emp.traits.slice(0, 2)" :key="trait">
+                                        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded" x-text="trait"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function teamBuildingData() {
+            return {
+                step: 1, // 1: setup, 2: results
+                setupMethod: 'manual',
+                selectedMembers: [],
+                showMemberModal: false,
+                teamName: '',
+                analysisType: 'basic',
+                employeeList: [
+                    { id: 1, name: '田中 太郎', department: '営業部', position: '主任', traits: ['責任感', '達成欲'] },
+                    { id: 2, name: '佐藤 花子', department: '企画部', position: '課長', traits: ['戦略性', '学習欲'] },
+                    { id: 3, name: '山田 次郎', department: '技術部', position: '係長', traits: ['内省', '慎重さ'] },
+                    { id: 4, name: '鈴木 三郎', department: '人事部', position: '主任', traits: ['個別化', '包含'] },
+                    { id: 5, name: '高橋 美香', department: '営業部', position: '課長', traits: ['指令性', '自我'] }
+                ],
+                
+                toggleMember(employee) {
+                    const index = this.selectedMembers.findIndex(m => m.id === employee.id);
+                    if (index >= 0) {
+                        this.selectedMembers.splice(index, 1);
+                    } else {
+                        this.selectedMembers.push(employee);
+                    }
+                },
+                
+                removeMember(id) {
+                    this.selectedMembers = this.selectedMembers.filter(m => m.id !== id);
+                },
+                
+                startAnalysis() {
+                    if (this.selectedMembers.length < 2) {
+                        alert('最低2名のメンバーを選択してください');
+                        return;
+                    }
+                    this.step = 2;
+                    this.$nextTick(() => {
+                        this.initFFSChart();
+                    });
+                },
+                
+                initFFSChart() {
+                    const ctx = document.getElementById('ffsChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['凝縮性', '受容性', '弁別性', '拡散性', '保全性'],
+                            datasets: [{
+                                label: 'チーム平均',
+                                data: [6.8, 7.2, 5.4, 6.9, 7.8],
+                                backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                                borderColor: 'rgba(59, 130, 246, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 10
+                                }
+                            }
+                        }
+                    });
+                },
+                
+                saveAnalysis() {
+                    alert('チーム分析結果を保存しました');
+                },
+                
+                exportReport() {
+                    alert('レポートを出力します');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

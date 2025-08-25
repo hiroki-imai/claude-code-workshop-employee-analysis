@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC011: 管理者向け機能</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="min-h-screen" x-data="adminData()">
+        <!-- Sidebar -->
+        <div class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-800 transform transition-transform duration-300 ease-in-out lg:translate-x-0"
+             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-700">
+                <h1 class="text-lg font-semibold text-white">管理者画面</h1>
+                <button @click="sidebarOpen = false" class="lg:hidden text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <nav class="mt-5">
+                <div class="px-2 space-y-1">
+                    <template x-for="item in menuItems" :key="item.id">
+                        <a href="#" @click="currentPage = item.id"
+                           class="flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors"
+                           :class="currentPage === item.id ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon"></path>
+                            </svg>
+                            <span x-text="item.name"></span>
+                        </a>
+                    </template>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="lg:ml-64">
+            <!-- Header -->
+            <div class="bg-white shadow-sm border-b">
+                <div class="px-4 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between h-16">
+                        <div class="flex items-center">
+                            <button @click="sidebarOpen = true" class="lg:hidden -ml-0.5 -mt-0.5 h-12 w-12 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-900">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                                </svg>
+                            </button>
+                            <h2 class="text-xl font-semibold text-gray-900 ml-2" x-text="getCurrentPageTitle()"></h2>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="relative">
+                                <button class="flex items-center space-x-2 text-gray-500 hover:text-gray-900">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5-5-5h5v-7h5v7z"></path>
+                                    </svg>
+                                    <span class="text-sm">管理者</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <!-- Dashboard -->
+                <div x-show="currentPage === 'dashboard'" class="space-y-6">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-2 bg-blue-500 rounded-md">
+                                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">総社員数</p>
+                                    <p class="text-2xl font-semibold text-gray-900">247</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-2 bg-green-500 rounded-md">
+                                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">特性データ完了率</p>
+                                    <p class="text-2xl font-semibold text-gray-900">89%</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-2 bg-yellow-500 rounded-md">
+                                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">今月のAI生成数</p>
+                                    <p class="text-2xl font-semibold text-gray-900">1,234</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-2 bg-red-500 rounded-md">
+                                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">要対応アラート</p>
+                                    <p class="text-2xl font-semibold text-gray-900">3</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activities -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">最近の活動</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">田中太郎のプロフィールが更新されました</p>
+                                        <p class="text-xs text-gray-500">2時間前</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">新規社員3名が登録されました</p>
+                                        <p class="text-xs text-gray-500">5時間前</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">AIテンプレートが更新されました</p>
+                                        <p class="text-xs text-gray-500">1日前</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">システム状況</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">システム稼働率</span>
+                                    <span class="text-sm font-semibold text-green-600">99.8%</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">平均応答時間</span>
+                                    <span class="text-sm font-semibold text-blue-600">1.2秒</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">データベース容量</span>
+                                    <span class="text-sm font-semibold text-yellow-600">67%</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">API利用率</span>
+                                    <span class="text-sm font-semibold text-purple-600">23%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Employee Management -->
+                <div x-show="currentPage === 'employees'" class="space-y-6">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">社員データ管理</h3>
+                            <div class="flex space-x-2">
+                                <button @click="showAddEmployeeModal = true" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                                    新規追加
+                                </button>
+                                <button @click="showImportModal = true" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                                    CSV一括登録
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">社員</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">部署</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">役職</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">特性データ</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">最終更新</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <template x-for="employee in employees" :key="employee.id">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center mr-3">
+                                                        <span class="text-white text-sm font-semibold" x-text="employee.name.split(' ')[0]"></span>
+                                                    </div>
+                                                    <span class="text-sm font-medium text-gray-900" x-text="employee.name"></span>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="employee.department"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="employee.position"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 py-1 text-xs font-medium rounded-full"
+                                                      :class="employee.traitsComplete ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'"
+                                                      x-text="employee.traitsComplete ? '完了' : '未完了'"></span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" x-text="employee.lastUpdate"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button @click="editEmployee(employee)" class="text-blue-600 hover:text-blue-900 mr-3">編集</button>
+                                                <button @click="deleteEmployee(employee.id)" class="text-red-600 hover:text-red-900">削除</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Master Data Management -->
+                <div x-show="currentPage === 'master'" class="space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">ストレングスファインダー資質</h3>
+                            <div class="space-y-2 max-h-64 overflow-y-auto">
+                                <template x-for="trait in strengthsTraits" :key="trait.id">
+                                    <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                        <span class="text-sm" x-text="trait.name"></span>
+                                        <button @click="editTrait(trait)" class="text-blue-600 hover:text-blue-800 text-sm">編集</button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">FFS理論5因子</h3>
+                            <div class="space-y-2">
+                                <template x-for="factor in ffsFactors" :key="factor.id">
+                                    <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                        <span class="text-sm" x-text="factor.name"></span>
+                                        <button @click="editFactor(factor)" class="text-blue-600 hover:text-blue-800 text-sm">編集</button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Settings -->
+                <div x-show="currentPage === 'ai'" class="space-y-6">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">AI生成設定</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">プロンプトテンプレート</label>
+                                <textarea rows="4" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                          placeholder="AI生成用のプロンプトテンプレートを入力..."></textarea>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">生成品質</label>
+                                    <select class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option>高品質</option>
+                                        <option>標準</option>
+                                        <option>高速</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">文章の口調</label>
+                                    <select class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option>丁寧</option>
+                                        <option>親しみやすい</option>
+                                        <option>専門的</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex justify-end space-x-2">
+                                <button class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                                    リセット
+                                </button>
+                                <button class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                    設定を保存
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Logs -->
+                <div x-show="currentPage === 'logs'" class="space-y-6">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">監査ログ</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-4">
+                                <div class="flex-1">
+                                    <input type="text" placeholder="ユーザー名、操作で検索..." 
+                                           class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <select class="p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option>全ての操作</option>
+                                    <option>ログイン</option>
+                                    <option>データ編集</option>
+                                    <option>AI生成</option>
+                                </select>
+                                <button class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                    検索
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日時</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ユーザー</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">対象</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IPアドレス</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <template x-for="log in auditLogs" :key="log.id">
+                                            <tr>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="log.timestamp"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="log.user"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="px-2 py-1 text-xs font-medium rounded-full"
+                                                          :class="log.action === 'LOGIN' ? 'bg-green-100 text-green-800' : 
+                                                                  log.action === 'EDIT' ? 'bg-blue-100 text-blue-800' : 
+                                                                  'bg-yellow-100 text-yellow-800'"
+                                                          x-text="log.action"></span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="log.target"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" x-text="log.ip"></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Employee Modal -->
+        <div x-show="showAddEmployeeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">新規社員追加</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">氏名</label>
+                        <input type="text" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">部署</label>
+                        <select class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option>営業部</option>
+                            <option>技術部</option>
+                            <option>企画部</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">役職</label>
+                        <input type="text" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex justify-end space-x-2">
+                        <button @click="showAddEmployeeModal = false" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                            キャンセル
+                        </button>
+                        <button @click="addEmployee" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                            追加
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function adminData() {
+            return {
+                sidebarOpen: false,
+                currentPage: 'dashboard',
+                showAddEmployeeModal: false,
+                showImportModal: false,
+                
+                menuItems: [
+                    { id: 'dashboard', name: 'ダッシュボード', icon: 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z' },
+                    { id: 'employees', name: '社員データ管理', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z' },
+                    { id: 'traits', name: '特性データ管理', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+                    { id: 'master', name: 'マスタ管理', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
+                    { id: 'ai', name: 'AI設定管理', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+                    { id: 'users', name: 'ユーザー管理', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+                    { id: 'logs', name: '監査ログ', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' }
+                ],
+                
+                employees: [
+                    { id: 1, name: '田中 太郎', department: '営業部', position: '主任', traitsComplete: true, lastUpdate: '2024-01-15' },
+                    { id: 2, name: '佐藤 花子', department: '企画部', position: '課長', traitsComplete: true, lastUpdate: '2024-01-14' },
+                    { id: 3, name: '山田 次郎', department: '技術部', position: '係長', traitsComplete: false, lastUpdate: '2024-01-13' }
+                ],
+                
+                strengthsTraits: [
+                    { id: 1, name: '責任感' },
+                    { id: 2, name: '達成欲' },
+                    { id: 3, name: '戦略性' },
+                    { id: 4, name: '学習欲' },
+                    { id: 5, name: '調和性' }
+                ],
+                
+                ffsFactors: [
+                    { id: 1, name: '凝縮性' },
+                    { id: 2, name: '受容性' },
+                    { id: 3, name: '弁別性' },
+                    { id: 4, name: '拡散性' },
+                    { id: 5, name: '保全性' }
+                ],
+                
+                auditLogs: [
+                    { id: 1, timestamp: '2024-01-15 14:30:25', user: '田中 太郎', action: 'LOGIN', target: 'システム', ip: '192.168.1.100' },
+                    { id: 2, timestamp: '2024-01-15 14:25:10', user: '管理者', action: 'EDIT', target: '佐藤 花子', ip: '192.168.1.50' },
+                    { id: 3, timestamp: '2024-01-15 14:20:45', user: '山田 次郎', action: 'AI_GENERATE', target: '取扱説明書', ip: '192.168.1.200' }
+                ],
+                
+                getCurrentPageTitle() {
+                    const page = this.menuItems.find(item => item.id === this.currentPage);
+                    return page ? page.name : 'ダッシュボード';
+                },
+                
+                addEmployee() {
+                    alert('新規社員を追加しました');
+                    this.showAddEmployeeModal = false;
+                },
+                
+                editEmployee(employee) {
+                    alert(`${employee.name}の情報を編集します`);
+                },
+                
+                deleteEmployee(id) {
+                    if (confirm('本当に削除しますか？')) {
+                        this.employees = this.employees.filter(emp => emp.id !== id);
+                    }
+                },
+                
+                editTrait(trait) {
+                    alert(`${trait.name}の定義を編集します`);
+                },
+                
+                editFactor(factor) {
+                    alert(`${factor.name}の定義を編集します`);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

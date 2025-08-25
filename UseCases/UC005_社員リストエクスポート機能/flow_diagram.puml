@@ -1,0 +1,102 @@
+@startuml
+title 社員リストエクスポートフロー
+
+actor ユーザー as user
+participant "社員一覧画面" as list
+participant "エクスポート設定" as export_config
+participant "権限チェック" as permission
+participant "ファイル生成" as file_gen
+participant "ダウンロード管理" as download
+participant "監査ログ" as audit
+
+user -> list: 社員一覧画面表示
+activate list
+
+alt 全社員をエクスポート
+    user -> list: 「エクスポート」ボタンクリック
+    
+else 選択した社員のみエクスポート
+    user -> list: 複数社員選択
+    user -> list: 「選択した社員をエクスポート」ボタンクリック
+    
+else 現在の検索結果をエクスポート
+    user -> list: 検索・フィルタリング実行
+    user -> list: 「現在の検索結果をエクスポート」ボタンクリック
+end
+
+list -> export_config: エクスポート設定ダイアログ表示
+activate export_config
+
+user -> export_config: エクスポート形式選択（CSV/Excel/PDF）
+user -> export_config: エクスポート項目選択
+note right: 基本情報、特性情報、詳細レベル等
+
+user -> export_config: 「エクスポート実行」ボタンクリック
+
+export_config -> permission: エクスポート権限チェック
+activate permission
+
+alt 権限がある場合
+    permission -> export_config: 権限OK
+    deactivate permission
+    
+    export_config -> file_gen: ファイル生成リクエスト
+    activate file_gen
+    
+    alt データ量が適正な場合（5000件以下）
+        file_gen -> audit: エクスポート開始ログ記録
+        activate audit
+        
+        alt ファイル生成が成功した場合
+            file_gen -> download: ファイル準備完了
+            activate download
+            download -> user: ファイルダウンロード開始
+            user -> download: ファイル保存
+            download -> audit: ダウンロード完了ログ記録
+            deactivate download
+            
+        else ファイル生成エラー
+            file_gen -> export_config: 生成エラー
+            export_config -> user: 「ファイル生成中にエラーが発生しました」メッセージ
+        end
+        
+        deactivate audit
+        
+    else データ量が多すぎる場合
+        file_gen -> export_config: データ量超過エラー
+        export_config -> user: 「データ量が多すぎます」メッセージ
+        
+    else 機密データ制限
+        file_gen -> export_config: 機密データ検出
+        export_config -> user: 「機密データが含まれています。管理者承認が必要です」メッセージ
+    end
+    
+    deactivate file_gen
+
+else 権限不足の場合
+    permission -> export_config: 権限なし
+    deactivate permission
+    export_config -> user: 「エクスポート権限がありません」メッセージ
+end
+
+opt 定期エクスポート設定
+    user -> export_config: 「定期エクスポート設定」選択
+    export_config -> user: 定期実行設定ダイアログ表示
+    user -> export_config: 実行頻度・送信先設定
+    export_config -> audit: 定期エクスポート設定保存
+    export_config -> user: 設定完了メッセージ
+end
+
+deactivate export_config
+deactivate list
+
+note right of audit
+  エクスポート履歴情報：
+  - 実行日時
+  - 実行ユーザー
+  - エクスポート件数
+  - 出力形式
+  - 対象データ範囲
+end note
+
+@enduml

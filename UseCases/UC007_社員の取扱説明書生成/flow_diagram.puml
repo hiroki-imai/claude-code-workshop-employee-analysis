@@ -1,0 +1,135 @@
+@startuml UC007_社員の取扱説明書生成
+
+title UC007: 社員の取扱説明書生成フロー
+
+actor ユーザー
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "レポート生成サービス" as Report
+participant "AI生成サービス" as AI
+participant "PDF生成サービス" as PDF
+participant "通知サービス" as Notify
+database "社員DB" as DB
+database "特性DB" as TraitDB
+database "レポートDB" as ReportDB
+
+== 生成開始 ==
+
+ユーザー -> UI: 「取扱説明書を生成」クリック
+UI -> Auth: 権限確認
+Auth -> UI: 権限情報
+
+alt 権限あり
+    UI -> ユーザー: 生成オプション選択画面
+    ユーザー -> UI: オプション選択
+    note right
+    - 詳細レベル選択
+    - 出力形式選択
+    - 対象読者設定
+    end note
+    
+    ユーザー -> UI: 「生成開始」クリック
+    UI -> Report: 生成リクエスト
+    
+    == データ収集 ==
+    
+    Report -> DB: 基本情報取得
+    DB -> Report: 社員データ
+    
+    Report -> TraitDB: 特性データ取得
+    TraitDB -> Report: SF・FFSデータ
+    
+    Report -> Report: データ整合性チェック
+    
+    alt データ不足
+        Report -> UI: データ不足警告
+        UI -> ユーザー: 「限定版で継続」選択
+        ユーザー -> UI: 継続/中止選択
+        
+        alt 継続選択
+            UI -> Report: 限定版生成指示
+        else 中止選択
+            Report -> UI: 生成中止
+            UI -> ユーザー: 中止メッセージ
+        end
+    end
+    
+    == AI生成処理 ==
+    
+    Report -> UI: 生成進捗画面表示
+    UI -> ユーザー: 進捗表示
+    
+    Report -> AI: 詳細レポート生成リクエスト
+    note right
+    - 特性統合分析
+    - コミュニケーション・ガイド
+    - マネジメント・ガイド
+    - 成長支援プラン
+    end note
+    
+    AI -> AI: レポート生成処理
+    AI -> Report: 生成結果
+    
+    == レポート処理 ==
+    
+    Report -> ReportDB: レポート保存
+    ReportDB -> Report: 保存完了
+    
+    alt PDF出力選択
+        Report -> PDF: PDF生成リクエスト
+        PDF -> PDF: PDF変換処理
+        PDF -> Report: PDFファイル
+        
+        alt PDF生成成功
+            Report -> UI: PDF生成完了
+        else PDF生成失敗
+            Report -> UI: PDF生成エラー
+            UI -> ユーザー: 「後でダウンロード」オプション提示
+        end
+    end
+    
+    Report -> UI: レポート生成完了
+    UI -> ユーザー: 完成レポート表示
+    
+    == 通知・履歴管理 ==
+    
+    Report -> Notify: 生成完了通知
+    Notify -> ユーザー: 完了通知
+    
+    Report -> ReportDB: 生成履歴記録
+    ReportDB -> Report: 記録完了
+
+else 権限なし
+    UI -> ユーザー: アクセス拒否
+end
+
+== 例外処理 ==
+
+alt AI生成エラー
+    AI -> Report: エラー通知
+    Report -> UI: 生成失敗
+    UI -> ユーザー: エラーメッセージ・再試行オプション
+end
+
+alt 生成中断
+    ユーザー -> UI: 「生成中止」クリック
+    UI -> Report: 中断リクエスト
+    Report -> AI: 処理中断
+    AI -> Report: 中断完了
+    Report -> UI: 中断確認
+    UI -> ユーザー: 中断メッセージ
+end
+
+alt キュー待機
+    Report -> Report: キュー状況確認
+    Report -> UI: 待機時間通知
+    UI -> ユーザー: 待機時間表示
+    
+    opt バックグラウンド処理
+        ユーザー -> UI: バックグラウンド処理選択
+        UI -> Report: バックグラウンド生成
+        Report -> Notify: 完了時通知設定
+    end
+end
+
+@enduml

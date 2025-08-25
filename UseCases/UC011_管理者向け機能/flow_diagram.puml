@@ -1,0 +1,316 @@
+@startuml UC011_管理者向け機能
+
+title UC011: 管理者向け機能フロー
+
+actor 管理者
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "管理サービス" as Admin
+participant "データ管理サービス" as DataMgmt
+participant "AI設定サービス" as AIMgmt
+participant "監査サービス" as Audit
+participant "外部システム" as External
+database "社員DB" as DB
+database "特性DB" as TraitDB
+database "マスタDB" as MasterDB
+database "監査ログDB" as LogDB
+database "設定DB" as ConfigDB
+
+== 管理者認証・ダッシュボード ==
+
+管理者 -> UI: 管理者でログイン
+UI -> Auth: 管理者権限確認
+Auth -> UI: 管理者権限承認
+
+UI -> Admin: ダッシュボード情報取得
+Admin -> DB: システム統計取得
+DB -> Admin: 社員データ統計
+Admin -> LogDB: 最近の活動ログ取得
+LogDB -> Admin: 活動ログ
+Admin -> Admin: システム稼働状況確認
+Admin -> UI: ダッシュボード情報
+
+UI -> 管理者: 管理者ダッシュボード表示
+note right
+- システム稼働状況
+- 社員データ統計
+- 最近の活動ログ
+- システム警告・通知
+- 管理メニュー
+end note
+
+== 社員データ管理 ==
+
+管理者 -> UI: 「社員データ管理」選択
+UI -> DataMgmt: 社員データ管理画面要求
+DataMgmt -> DB: 社員一覧取得
+DB -> DataMgmt: 社員データ
+DataMgmt -> DataMgmt: データ品質チェック実行
+DataMgmt -> UI: 社員データ管理情報
+UI -> 管理者: 社員データ管理画面表示
+
+alt 新規社員登録
+    管理者 -> UI: 「新規社員登録」
+    UI -> 管理者: 登録フォーム表示
+    管理者 -> UI: 社員情報入力
+    UI -> DataMgmt: 新規登録リクエスト
+    DataMgmt -> DataMgmt: 入力値検証
+    DataMgmt -> DB: 社員データ登録
+    DB -> DataMgmt: 登録完了
+    DataMgmt -> Audit: 操作ログ記録
+    Audit -> LogDB: ログ保存
+    DataMgmt -> UI: 登録完了通知
+    UI -> 管理者: 完了メッセージ表示
+
+else 社員情報編集
+    管理者 -> UI: 対象社員選択
+    UI -> DataMgmt: 社員情報取得
+    DataMgmt -> DB: 社員データ取得
+    DB -> DataMgmt: 社員情報
+    DataMgmt -> UI: 編集フォーム
+    UI -> 管理者: 編集画面表示
+    管理者 -> UI: 情報更新
+    UI -> DataMgmt: 更新リクエスト
+    DataMgmt -> DB: データ更新
+    DB -> DataMgmt: 更新完了
+    DataMgmt -> Audit: 変更ログ記録
+    Audit -> LogDB: ログ保存
+
+else 一括データ更新
+    管理者 -> UI: 「一括更新」選択
+    UI -> 管理者: CSVアップロード画面
+    管理者 -> UI: CSVファイルアップロード
+    UI -> DataMgmt: 一括更新リクエスト
+    DataMgmt -> DataMgmt: CSV検証・前処理
+    DataMgmt -> DB: 一括データ更新
+    DB -> DataMgmt: 更新結果
+    DataMgmt -> Audit: 一括更新ログ記録
+    DataMgmt -> UI: 更新結果レポート
+    UI -> 管理者: 結果表示
+end
+
+== 特性データ管理 ==
+
+管理者 -> UI: 「特性データ管理」選択
+UI -> DataMgmt: 特性データ管理画面要求
+DataMgmt -> TraitDB: 特性データ取得
+TraitDB -> DataMgmt: 特性データ
+DataMgmt -> DataMgmt: 実施状況分析
+DataMgmt -> UI: 特性データ管理情報
+UI -> 管理者: 特性データ管理画面表示
+
+alt 結果データ登録・更新
+    管理者 -> UI: 特性データ編集
+    UI -> DataMgmt: 更新リクエスト
+    DataMgmt -> TraitDB: データ更新
+    TraitDB -> DataMgmt: 更新完了
+    DataMgmt -> Audit: 特性データ変更ログ記録
+
+else 一括インポート
+    管理者 -> UI: 「一括インポート」選択
+    UI -> 管理者: インポートファイル選択
+    管理者 -> UI: ファイルアップロード
+    UI -> DataMgmt: 一括インポート実行
+    DataMgmt -> DataMgmt: データ検証・変換
+    DataMgmt -> TraitDB: 一括データ登録
+    TraitDB -> DataMgmt: 登録結果
+    DataMgmt -> UI: インポート結果
+    UI -> 管理者: 結果レポート表示
+
+else 未実施者への通知
+    管理者 -> UI: 「未実施者通知」選択
+    UI -> DataMgmt: 未実施者特定
+    DataMgmt -> TraitDB: 実施状況確認
+    TraitDB -> DataMgmt: 未実施者リスト
+    DataMgmt -> External: 通知送信
+    External -> DataMgmt: 送信完了
+    DataMgmt -> UI: 通知完了
+    UI -> 管理者: 通知結果表示
+end
+
+== マスタデータ管理 ==
+
+管理者 -> UI: 「マスタ管理」選択
+UI -> Admin: マスタ管理画面要求
+Admin -> MasterDB: マスタデータ取得
+MasterDB -> Admin: 各種マスタ
+Admin -> UI: マスタ管理情報
+UI -> 管理者: マスタ管理画面表示
+
+alt 資質マスタ更新
+    管理者 -> UI: 資質マスタ編集
+    UI -> Admin: 資質マスタ更新リクエスト
+    Admin -> MasterDB: 資質マスタ更新
+    MasterDB -> Admin: 更新完了
+    Admin -> Audit: マスタ変更ログ記録
+
+else 因子マスタ更新
+    管理者 -> UI: 因子マスタ編集
+    UI -> Admin: 因子マスタ更新リクエスト
+    Admin -> MasterDB: 因子マスタ更新
+    MasterDB -> Admin: 更新完了
+    Admin -> Audit: マスタ変更ログ記録
+
+else 組織マスタ更新
+    管理者 -> UI: 組織マスタ編集
+    UI -> Admin: 組織マスタ更新リクエスト
+    Admin -> MasterDB: 組織マスタ更新
+    MasterDB -> Admin: 更新完了
+    Admin -> Audit: マスタ変更ログ記録
+end
+
+== AI生成テンプレート管理 ==
+
+管理者 -> UI: 「AI設定管理」選択
+UI -> AIMgmt: AI設定管理画面要求
+AIMgmt -> ConfigDB: AI設定取得
+ConfigDB -> AIMgmt: AI設定データ
+AIMgmt -> UI: AI設定管理情報
+UI -> 管理者: AI設定管理画面表示
+
+alt プロンプトテンプレート編集
+    管理者 -> UI: テンプレート編集
+    UI -> AIMgmt: テンプレート更新リクエスト
+    AIMgmt -> ConfigDB: テンプレート更新
+    ConfigDB -> AIMgmt: 更新完了
+    AIMgmt -> Audit: AI設定変更ログ記録
+
+else 生成パラメータ調整
+    管理者 -> UI: パラメータ設定
+    UI -> AIMgmt: パラメータ更新リクエスト
+    AIMgmt -> ConfigDB: パラメータ更新
+    ConfigDB -> AIMgmt: 更新完了
+    AIMgmt -> Audit: 設定変更ログ記録
+
+else 品質フィルタ設定
+    管理者 -> UI: フィルタ設定
+    UI -> AIMgmt: フィルタ更新リクエスト
+    AIMgmt -> ConfigDB: フィルタ設定更新
+    ConfigDB -> AIMgmt: 更新完了
+    AIMgmt -> Audit: フィルタ設定変更ログ記録
+end
+
+== ユーザー管理・権限設定 ==
+
+管理者 -> UI: 「ユーザー管理」選択
+UI -> Admin: ユーザー管理画面要求
+Admin -> DB: ユーザー一覧取得
+DB -> Admin: ユーザーデータ
+Admin -> Auth: 権限情報取得
+Auth -> Admin: 権限データ
+Admin -> UI: ユーザー管理情報
+UI -> 管理者: ユーザー管理画面表示
+
+alt 権限付与・剥奪
+    管理者 -> UI: 権限変更
+    UI -> Admin: 権限更新リクエスト
+    Admin -> Auth: 権限設定更新
+    Auth -> Admin: 更新完了
+    Admin -> Audit: 権限変更ログ記録
+
+else 一括ユーザー登録
+    管理者 -> UI: 「一括登録」選択
+    UI -> 管理者: 登録ファイル選択
+    管理者 -> UI: ファイルアップロード
+    UI -> Admin: 一括ユーザー登録
+    Admin -> DB: 一括ユーザー作成
+    DB -> Admin: 登録完了
+    Admin -> Auth: 初期権限設定
+    Auth -> Admin: 権限設定完了
+    Admin -> Audit: 一括登録ログ記録
+
+else パスワードリセット
+    管理者 -> UI: 対象ユーザー選択
+    UI -> Admin: パスワードリセット要求
+    Admin -> Auth: パスワードリセット実行
+    Auth -> Admin: リセット完了
+    Admin -> Audit: パスワードリセットログ記録
+end
+
+== 監査ログ・システム監視 ==
+
+管理者 -> UI: 「監査ログ」選択
+UI -> Audit: 監査ログ画面要求
+Audit -> LogDB: ログデータ取得
+LogDB -> Audit: 各種ログ
+Audit -> Audit: ログ分析・統計処理
+Audit -> UI: 監査情報
+UI -> 管理者: 監査ログ画面表示
+
+alt 操作履歴追跡
+    管理者 -> UI: 操作履歴検索
+    UI -> Audit: 履歴検索リクエスト
+    Audit -> LogDB: 条件検索実行
+    LogDB -> Audit: 検索結果
+    Audit -> UI: 履歴データ
+    UI -> 管理者: 履歴表示
+
+else 異常アクセス検出
+    管理者 -> UI: 異常検出実行
+    UI -> Audit: 異常検出リクエスト
+    Audit -> LogDB: セキュリティログ分析
+    LogDB -> Audit: 分析結果
+    Audit -> Audit: 異常パターン検出
+    Audit -> UI: 異常検出結果
+    UI -> 管理者: 異常アクセス一覧表示
+
+else システム利用統計
+    管理者 -> UI: 利用統計表示
+    UI -> Audit: 統計データ要求
+    Audit -> LogDB: 利用ログ集計
+    LogDB -> Audit: 集計結果
+    Audit -> UI: 統計情報
+    UI -> 管理者: 利用統計表示
+end
+
+== 外部システム連携 ==
+
+opt 外部システムとの連携
+    管理者 -> UI: 「外部連携設定」選択
+    UI -> Admin: 連携設定画面要求
+    Admin -> ConfigDB: 連携設定取得
+    ConfigDB -> Admin: 設定データ
+    Admin -> UI: 連携設定情報
+    UI -> 管理者: 連携設定画面表示
+    
+    管理者 -> UI: 同期実行
+    UI -> Admin: 同期リクエスト
+    Admin -> External: データ同期実行
+    External -> Admin: 同期結果
+    Admin -> Audit: 同期ログ記録
+    Admin -> UI: 同期完了
+    UI -> 管理者: 同期結果表示
+end
+
+== 例外処理 ==
+
+alt データ整合性エラー
+    DataMgmt -> DataMgmt: 整合性チェック実行
+    DataMgmt -> UI: 整合性エラー通知
+    UI -> 管理者: エラー詳細表示
+    管理者 -> UI: 修復選択
+    UI -> DataMgmt: 修復実行
+    DataMgmt -> DB: データ修復
+    DB -> DataMgmt: 修復完了
+    DataMgmt -> Audit: 修復ログ記録
+end
+
+alt 権限エラー
+    Auth -> UI: 権限不足エラー
+    UI -> 管理者: 権限エラー表示
+    UI -> Audit: 権限エラーログ記録
+    Audit -> LogDB: ログ保存
+end
+
+alt システム容量不足
+    Admin -> Admin: リソース監視
+    Admin -> UI: 容量不足警告
+    UI -> 管理者: 容量不足通知
+    管理者 -> UI: 対応選択
+    UI -> Admin: クリーンアップ実行
+    Admin -> Admin: 不要データ削除
+    Admin -> UI: クリーンアップ完了
+    UI -> 管理者: 完了通知
+end
+
+@enduml

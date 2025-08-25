@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>データエクスポート - 社員特性分析システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50" x-data="{ 
+    showExportDialog: false,
+    exportFormat: 'csv',
+    exportItems: {
+        basic: true,
+        strengthsfinder: true,
+        ffs: true,
+        activity: false
+    },
+    detailLevel: 'summary',
+    selectedEmployees: 15,
+    exportProgress: 0,
+    isExporting: false,
+    exportComplete: false,
+    exportError: false
+}">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-gray-900">社員特性分析システム</h1>
+                    <nav class="hidden md:flex space-x-6">
+                        <a href="#" class="text-blue-600 border-b-2 border-blue-600 pb-2">社員一覧</a>
+                        <a href="#" class="text-gray-600 hover:text-gray-900">相性診断</a>
+                        <a href="#" class="text-gray-600 hover:text-gray-900">チーム診断</a>
+                    </nav>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">田中 太郎（管理部）</span>
+                    <button class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm">ログアウト</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">社員一覧</h2>
+            <p class="text-gray-600">検索結果をファイルとしてエクスポートできます</p>
+        </div>
+
+        <!-- Export Actions -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">現在の検索結果: <span class="font-semibold">15人</span></span>
+                    <span class="text-sm text-gray-600">|</span>
+                    <span class="text-sm text-gray-600">選択中: <span class="font-semibold">3人</span></span>
+                </div>
+                <div class="flex space-x-2">
+                    <button @click="showExportDialog = true" 
+                            class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        全件エクスポート
+                    </button>
+                    <button @click="showExportDialog = true" 
+                            class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        選択した社員のみエクスポート
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sample Employee List -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="p-4 bg-gray-50 border-b">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-900">社員一覧</h3>
+                    <span class="text-sm text-gray-600">15件の検索結果</span>
+                </div>
+            </div>
+            <div class="divide-y divide-gray-200">
+                <!-- Sample Employee Items -->
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <input type="checkbox" class="h-4 w-4 text-blue-600 rounded">
+                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                <span class="text-sm font-semibold text-blue-600">田中</span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900">田中 花子</h4>
+                                <p class="text-sm text-gray-600">営業部 | 主任</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-1">
+                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">責任感</span>
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">達成欲</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <input type="checkbox" class="h-4 w-4 text-blue-600 rounded">
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                <span class="text-sm font-semibold text-green-600">佐藤</span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900">佐藤 次郎</h4>
+                                <p class="text-sm text-gray-600">開発部 | シニアエンジニア</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-1">
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">分析思考</span>
+                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">学習欲</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Export Dialog -->
+    <div x-show="showExportDialog" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50"
+         @click.self="showExportDialog = false">
+        <div class="flex items-center justify-center min-h-full p-4">
+            <div class="relative bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <!-- Dialog Header -->
+                <div class="flex items-center justify-between p-6 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">データエクスポート</h3>
+                    <button @click="showExportDialog = false" class="text-gray-400 hover:text-gray-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Dialog Content -->
+                <div class="p-6 space-y-6">
+                    <!-- Export Format Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">エクスポート形式</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50"
+                                   :class="exportFormat === 'csv' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                                <input type="radio" x-model="exportFormat" value="csv" class="mr-3">
+                                <div>
+                                    <div class="font-medium text-sm">CSV</div>
+                                    <div class="text-xs text-gray-500">汎用的なデータ形式</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50"
+                                   :class="exportFormat === 'excel' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                                <input type="radio" x-model="exportFormat" value="excel" class="mr-3">
+                                <div>
+                                    <div class="font-medium text-sm">Excel</div>
+                                    <div class="text-xs text-gray-500">グラフ・フィルター付き</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50"
+                                   :class="exportFormat === 'pdf' ? 'border-blue-500 bg-blue-50' : 'border-gray-300'">
+                                <input type="radio" x-model="exportFormat" value="pdf" class="mr-3">
+                                <div>
+                                    <div class="font-medium text-sm">PDF</div>
+                                    <div class="text-xs text-gray-500">印刷・共有向け</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Export Items Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">エクスポート項目</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" x-model="exportItems.basic" class="mr-2 h-4 w-4 text-blue-600 rounded">
+                                <span class="text-sm">基本情報（氏名、部署、役職、入社年等）</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" x-model="exportItems.strengthsfinder" class="mr-2 h-4 w-4 text-blue-600 rounded">
+                                <span class="text-sm">ストレングスファインダー結果</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" x-model="exportItems.ffs" class="mr-2 h-4 w-4 text-blue-600 rounded">
+                                <span class="text-sm">FFS理論5因子データ</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" x-model="exportItems.activity" class="mr-2 h-4 w-4 text-blue-600 rounded">
+                                <span class="text-sm">活動履歴（最終ログイン、プロフィール更新等）</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Detail Level Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">詳細レベル</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="radio" x-model="detailLevel" value="summary" class="mr-2">
+                                <div>
+                                    <div class="text-sm font-medium">サマリー</div>
+                                    <div class="text-xs text-gray-500">上位5資質のみ、主要な情報のみ</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" x-model="detailLevel" value="detailed" class="mr-2">
+                                <div>
+                                    <div class="text-sm font-medium">詳細</div>
+                                    <div class="text-xs text-gray-500">全34資質、5因子の詳細データ</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" x-model="detailLevel" value="complete" class="mr-2">
+                                <div>
+                                    <div class="text-sm font-medium">完全</div>
+                                    <div class="text-xs text-gray-500">全データ、コメント、履歴も含む</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Export Preview -->
+                    <div class="bg-gray-50 border rounded-md p-4">
+                        <h4 class="text-sm font-semibold text-gray-800 mb-2">エクスポート内容プレビュー</h4>
+                        <div class="text-sm text-gray-600 space-y-1">
+                            <div>対象件数: <span class="font-semibold" x-text="selectedEmployees + '件'"></span></div>
+                            <div>形式: <span class="font-semibold" x-text="exportFormat.toUpperCase()"></span></div>
+                            <div>予想ファイルサイズ: <span class="font-semibold">約 <span x-text="Math.round(selectedEmployees * 0.5)">8</span> KB</span></div>
+                            <div>推定生成時間: <span class="font-semibold">約 <span x-text="Math.ceil(selectedEmployees / 10)">2</span> 秒</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Data Protection Notice -->
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-yellow-800">データ保護について</h3>
+                                <p class="mt-1 text-sm text-yellow-700">
+                                    エクスポートされたファイルには個人情報が含まれます。適切な管理をお願いします。
+                                    ファイルは7日後に自動削除されます。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dialog Footer -->
+                <div class="flex items-center justify-between p-6 border-t bg-gray-50">
+                    <div class="flex space-x-2">
+                        <label class="flex items-center text-sm text-gray-600">
+                            <input type="checkbox" class="mr-2 h-4 w-4 text-blue-600 rounded">
+                            定期エクスポート設定
+                        </label>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button @click="showExportDialog = false" 
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            キャンセル
+                        </button>
+                        <button @click="isExporting = true; exportProgress = 0; setTimeout(() => { exportProgress = 100; isExporting = false; exportComplete = true; }, 3000)" 
+                                class="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700">
+                            エクスポート実行
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Progress Modal -->
+    <div x-show="isExporting" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         class="fixed inset-0 z-60 overflow-y-auto bg-black bg-opacity-50">
+        <div class="flex items-center justify-center min-h-full p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                        <svg class="animate-spin h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">ファイルを生成中...</h3>
+                    <p class="text-sm text-gray-600 mb-4">しばらくお待ちください</p>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-out" 
+                             :style="`width: ${exportProgress}%`"></div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2" x-text="`${exportProgress}% 完了`"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Complete Modal -->
+    <div x-show="exportComplete" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         class="fixed inset-0 z-60 overflow-y-auto bg-black bg-opacity-50">
+        <div class="flex items-center justify-center min-h-full p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-green-100 rounded-full">
+                        <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">エクスポート完了</h3>
+                    <p class="text-sm text-gray-600 mb-4">ファイルの準備ができました</p>
+                    <div class="bg-gray-50 border rounded-md p-3 mb-4">
+                        <div class="flex items-center justify-between text-sm">
+                            <span>employee_list.csv</span>
+                            <span class="text-gray-500">12 KB</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button @click="exportComplete = false; showExportDialog = false" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            閉じる
+                        </button>
+                        <button @click="alert('ファイルをダウンロードしました')" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700">
+                            ダウンロード
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

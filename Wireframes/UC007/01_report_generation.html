@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC007: 社員の取扱説明書生成</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-4xl mx-auto p-6" x-data="reportData()">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <button class="flex items-center text-blue-600 hover:text-blue-800">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    プロフィールに戻る
+                </button>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">取扱説明書生成</h1>
+        </div>
+
+        <!-- Target Employee -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">対象社員</h2>
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
+                    <span class="text-lg font-bold text-white">田中</span>
+                </div>
+                <div>
+                    <h3 class="font-medium text-gray-900">田中 太郎</h3>
+                    <p class="text-sm text-gray-600">営業部 / 主任</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generation Options -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6" x-show="step === 1">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">生成オプション</h2>
+            <div class="space-y-6">
+                <!-- Detail Level -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">詳細レベル</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="radio" name="detailLevel" value="standard" x-model="options.detailLevel" class="mr-3">
+                            <div>
+                                <span class="font-medium">標準版</span>
+                                <p class="text-sm text-gray-600">主要特性の概要と基本的なアドバイス（5-10分で生成）</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="detailLevel" value="detailed" x-model="options.detailLevel" class="mr-3">
+                            <div>
+                                <span class="font-medium">詳細版</span>
+                                <p class="text-sm text-gray-600">包括的な分析と具体的な活用方法（10-15分で生成）</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="detailLevel" value="complete" x-model="options.detailLevel" class="mr-3">
+                            <div>
+                                <span class="font-medium">完全版</span>
+                                <p class="text-sm text-gray-600">全データと詳細解説、実践的提案（15-20分で生成）</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Output Format -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">出力形式</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" x-model="options.screenDisplay" class="mr-3">
+                            <span>画面表示</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" x-model="options.pdfOutput" class="mr-3">
+                            <span>PDFダウンロード</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Target Audience -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">対象読者</label>
+                    <select x-model="options.targetAudience" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="colleague">同僚向け</option>
+                        <option value="manager">マネージャー向け</option>
+                        <option value="self">本人向け</option>
+                    </select>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex justify-end space-x-3">
+                    <button @click="step = 0" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                        キャンセル
+                    </button>
+                    <button @click="startGeneration" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        生成開始
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Screen -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6" x-show="step === 2">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">取扱説明書を生成中...</h2>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">データ収集</span>
+                    <span class="text-sm font-medium text-green-600">完了</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">特性分析</span>
+                    <span class="text-sm font-medium text-green-600">完了</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">AI解説生成</span>
+                    <span class="text-sm font-medium text-blue-600">処理中...</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">レポート構成</span>
+                    <span class="text-sm font-medium text-gray-400">待機中</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">PDF生成</span>
+                    <span class="text-sm font-medium text-gray-400">待機中</span>
+                </div>
+                
+                <div class="mt-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-700">進捗状況</span>
+                        <span class="text-sm text-gray-600" x-text="progress + '%'"></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" :style="'width: ' + progress + '%'"></div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center mt-6">
+                    <button @click="cancelGeneration" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                        生成中止
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generated Report -->
+        <div class="bg-white rounded-lg shadow p-6" x-show="step === 3">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-semibold text-gray-900">田中 太郎の取扱説明書</h2>
+                <div class="flex space-x-2">
+                    <button @click="downloadPDF" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        PDF出力
+                    </button>
+                    <button @click="regenerateReport" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        再生成
+                    </button>
+                </div>
+            </div>
+            
+            <div class="space-y-8">
+                <!-- Executive Summary -->
+                <div class="border-l-4 border-blue-500 pl-4">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-3">エグゼクティブサマリー</h3>
+                    <p class="text-gray-700 leading-relaxed">
+                        田中太郎さんは責任感が強く、チームの調和を重視するリーダーシップタイプです。
+                        個人の特性を理解し、それぞれに適した接し方を心がける協調性があります。
+                        目標達成に向けて継続的に取り組む姿勢を持ち、安定した成果を出すことができます。
+                    </p>
+                </div>
+
+                <!-- Individual Traits Analysis -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">個人特性分析</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-gray-900 mb-2">ストレングスファインダー</h4>
+                            <ul class="text-sm text-gray-700 space-y-1">
+                                <li>• <strong>責任感</strong>: 約束を守り、信頼される行動</li>
+                                <li>• <strong>達成欲</strong>: 目標に向かって継続的に努力</li>
+                                <li>• <strong>調和性</strong>: 対立を避け、合意形成を重視</li>
+                                <li>• <strong>個別化</strong>: 一人一人の違いを理解</li>
+                                <li>• <strong>包含</strong>: 全員を巻き込む包容力</li>
+                            </ul>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-gray-900 mb-2">FFS理論分析</h4>
+                            <ul class="text-sm text-gray-700 space-y-1">
+                                <li>• <strong>保全性（9.0）</strong>: 安定性と継続性を重視</li>
+                                <li>• <strong>凝縮性（8.0）</strong>: 集中力と完成度の高さ</li>
+                                <li>• <strong>拡散性（7.0）</strong>: アイデアと創造性</li>
+                                <li>• <strong>受容性（6.0）</strong>: 他者への理解と共感</li>
+                                <li>• <strong>弁別性（4.0）</strong>: 分析的思考は控えめ</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Communication Guide -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">コミュニケーション・ガイド</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-medium text-green-800 mb-2">✓ 効果的なアプローチ</h4>
+                            <ul class="text-sm text-gray-700 space-y-1">
+                                <li>• 具体的で明確な期待値を伝える</li>
+                                <li>• 決定前に十分な検討時間を提供</li>
+                                <li>• チーム全体の調和を重視した提案</li>
+                                <li>• 段階的な目標設定で達成感を醸成</li>
+                                <li>• 個人の意見を尊重し、傾聴する</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-red-800 mb-2">✗ 避けるべき対応</h4>
+                            <ul class="text-sm text-gray-700 space-y-1">
+                                <li>• 急激な変化や即断即決の要求</li>
+                                <li>• 攻撃的な言葉や対立的な姿勢</li>
+                                <li>• 個人の価値観を軽視する発言</li>
+                                <li>• 曖昧な指示や責任の所在不明</li>
+                                <li>• チーム分裂を招く議論</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Management Guide -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">マネジメント・ガイド</h3>
+                    <div class="space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-blue-900 mb-2">動機づけのポイント</h4>
+                            <p class="text-sm text-blue-800">
+                                明確な目標設定と進捗の可視化により、達成感を提供することが重要です。
+                                チームメンバーとしての貢献度を評価し、責任感に応える環境を整えましょう。
+                            </p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-green-900 mb-2">成長支援方法</h4>
+                            <p class="text-sm text-green-800">
+                                定期的な1on1ミーティングで個別サポートを提供し、各メンバーの特性を活かした
+                                役割分担を行うことで、リーダーシップスキルの向上を図れます。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Collaboration -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">チーム協働のヒント</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <ul class="text-sm text-gray-700 space-y-2">
+                            <li>• <strong>調整役として活用</strong>: 異なる意見の橋渡し役に適任</li>
+                            <li>• <strong>メンター役の推奨</strong>: 新人や若手の指導に向いている</li>
+                            <li>• <strong>プロジェクト管理</strong>: 継続的な進捗管理と品質維持が得意</li>
+                            <li>• <strong>顧客対応</strong>: 個別のニーズに応じた柔軟な対応ができる</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function reportData() {
+            return {
+                step: 1, // 1: options, 2: progress, 3: result
+                progress: 0,
+                options: {
+                    detailLevel: 'standard',
+                    screenDisplay: true,
+                    pdfOutput: false,
+                    targetAudience: 'colleague'
+                },
+                
+                startGeneration() {
+                    this.step = 2;
+                    this.progress = 0;
+                    this.simulateProgress();
+                },
+                
+                simulateProgress() {
+                    const interval = setInterval(() => {
+                        this.progress += 10;
+                        if (this.progress >= 100) {
+                            clearInterval(interval);
+                            setTimeout(() => {
+                                this.step = 3;
+                            }, 500);
+                        }
+                    }, 800);
+                },
+                
+                cancelGeneration() {
+                    this.step = 1;
+                    this.progress = 0;
+                    alert('生成を中止しました');
+                },
+                
+                downloadPDF() {
+                    alert('PDFファイルをダウンロードします');
+                },
+                
+                regenerateReport() {
+                    if (confirm('取扱説明書を再生成しますか？')) {
+                        this.step = 2;
+                        this.progress = 0;
+                        this.simulateProgress();
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

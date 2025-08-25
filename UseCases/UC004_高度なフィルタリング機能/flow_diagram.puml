@@ -1,0 +1,94 @@
+@startuml
+title 高度な検索・フィルタリングフロー
+
+actor ユーザー as user
+participant "社員一覧画面" as list
+participant "高度検索パネル" as advanced_search
+participant "検索エンジン" as search_engine
+participant "検索条件保存" as save_conditions
+participant "フィルタリングシステム" as filter
+
+user -> list: 社員一覧画面表示
+activate list
+
+user -> list: 「高度な検索」ボタンクリック
+list -> advanced_search: 高度検索パネル表示
+activate advanced_search
+
+alt 新規検索条件を作成する場合
+    user -> advanced_search: 複数検索条件設定
+    note right: 基本情報、ストレングスファインダー、\nFFS理論因子、論理演算子等
+    
+    user -> advanced_search: 「検索実行」ボタンクリック
+    advanced_search -> search_engine: 複合条件検索リクエスト
+    activate search_engine
+    
+    alt 検索が正常に実行された場合
+        search_engine -> filter: 複合条件による絞り込み
+        activate filter
+        filter -> search_engine: 絞り込み結果
+        deactivate filter
+        
+        search_engine -> advanced_search: 検索結果データ
+        advanced_search -> list: 検索結果表示（マッチ条件明示）
+        list -> user: 検索結果一覧表示
+        
+        opt 検索条件を保存する場合
+            user -> advanced_search: 「この検索条件を保存」クリック
+            advanced_search -> save_conditions: 保存ダイアログ表示
+            activate save_conditions
+            user -> save_conditions: 検索条件名入力
+            save_conditions -> advanced_search: 検索条件保存完了
+            deactivate save_conditions
+            advanced_search -> user: 保存完了メッセージ表示
+        end
+        
+    else 検索結果が0件の場合
+        search_engine -> advanced_search: 空の結果
+        advanced_search -> user: 「検索条件に合致する社員は見つかりませんでした」\n+ 条件緩和提案表示
+        
+    else 検索結果が多すぎる場合
+        search_engine -> advanced_search: 制限値超過結果
+        advanced_search -> user: 「検索結果が多すぎます」メッセージ\n+ 上位1000件表示
+        
+    else 検索条件が複雑すぎる場合
+        search_engine -> advanced_search: 複雑性エラー
+        advanced_search -> user: 「検索条件が複雑すぎます」メッセージ表示
+        
+    else 検索処理エラー
+        search_engine -> advanced_search: システムエラー
+        advanced_search -> user: 「検索処理中にエラーが発生しました」メッセージ表示
+    end
+    
+    deactivate search_engine
+
+else 保存された検索条件を使用する場合
+    user -> advanced_search: 「保存された検索条件」から選択
+    advanced_search -> save_conditions: 保存条件読み込み
+    activate save_conditions
+    save_conditions -> advanced_search: 検索条件データ
+    deactivate save_conditions
+    advanced_search -> user: 保存された条件を検索パネルに表示
+    
+    opt 条件を調整する場合
+        user -> advanced_search: 条件調整・追加
+        advanced_search -> user: 調整された条件表示
+    end
+    
+    user -> advanced_search: 「検索実行」ボタンクリック
+    note right: 以降は新規検索条件と同じフロー
+end
+
+alt 検索結果をさらに絞り込む場合
+    user -> advanced_search: 現在の結果に追加条件設定
+    advanced_search -> search_engine: 現在結果ベースの再検索
+    activate search_engine
+    search_engine -> advanced_search: 絞り込み結果
+    deactivate search_engine
+    advanced_search -> user: 絞り込み結果表示
+end
+
+deactivate advanced_search
+deactivate list
+
+@enduml

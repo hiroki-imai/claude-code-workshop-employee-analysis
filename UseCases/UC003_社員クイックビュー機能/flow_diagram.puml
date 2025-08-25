@@ -1,0 +1,68 @@
+@startuml
+title 社員プロフィール簡易表示フロー
+
+actor ユーザー as user
+participant "社員一覧画面" as list
+participant "簡易プロフィール表示" as quickview
+participant "データ取得" as data
+participant "詳細プロフィール画面" as profile
+participant "相性診断画面" as compatibility
+
+user -> list: 社員一覧画面表示
+activate list
+
+user -> list: 特定社員の行にマウスホバー
+list -> quickview: ホバー検出（0.5秒継続）
+activate quickview
+
+quickview -> data: 該当社員の簡易データ取得
+activate data
+
+alt データが正常に取得できた場合
+    data -> quickview: 社員基本情報・特性データ返却
+    quickview -> user: 簡易プロフィールポップアップ表示
+    
+    alt ユーザーが「詳細を見る」をクリック
+        user -> quickview: 詳細表示ボタンクリック
+        quickview -> profile: 詳細プロフィール画面遷移
+        activate profile
+        profile -> user: 詳細プロフィール画面表示
+        deactivate profile
+        
+    else ユーザーが「相性診断」をクリック
+        user -> quickview: 相性診断ボタンクリック
+        quickview -> compatibility: 相性診断画面遷移（対象社員選択済み）
+        activate compatibility
+        compatibility -> user: 相性診断画面表示
+        deactivate compatibility
+        
+    else ユーザーがマウスを離すか他の場所をクリック
+        user -> quickview: ホバー解除またはクリック
+        quickview -> user: 簡易プロフィール非表示
+    end
+    
+else データが不完全な場合
+    data -> quickview: 不完全データまたはエラー
+    quickview -> user: 「データが不完全です」メッセージ表示
+    
+else 権限不足の場合
+    data -> quickview: 制限されたデータ
+    quickview -> user: 基本情報のみ表示 + 権限制限メッセージ
+    
+else システム応答遅延
+    quickview -> user: 「読み込み中...」インジケータ表示
+    data -> quickview: 遅延後のデータ返却
+    quickview -> user: 簡易プロフィール表示
+end
+
+deactivate data
+deactivate quickview
+deactivate list
+
+note right of user
+  モバイル端末の場合：
+  - タップで簡易プロフィールモーダル表示
+  - 「×」ボタンまたは背景タップで閉じる
+end note
+
+@enduml

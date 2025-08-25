@@ -1,0 +1,57 @@
+@startuml
+title 特定の資質を持つ社員の検索フロー
+
+actor マネージャー as manager
+participant "社員一覧画面" as list
+participant "検索システム" as search
+participant "社員DB" as db
+
+manager -> list: 社員一覧画面アクセス
+activate list
+
+list -> db: 全社員データ取得
+activate db
+db -> list: 社員データ返却
+deactivate db
+
+list -> manager: 社員一覧表示
+deactivate list
+
+manager -> list: 「責任感」で検索条件設定
+activate list
+
+list -> search: 検索条件送信
+activate search
+
+search -> db: 条件に合致する社員検索
+activate db
+
+alt 検索結果が存在する場合
+    db -> search: 検索結果返却
+    search -> list: 検索結果データ
+    list -> manager: 検索結果表示
+    
+    manager -> list: 候補者詳細確認
+    list -> manager: 詳細プロフィール表示
+    
+else 検索結果が0件の場合
+    db -> search: 空の結果
+    search -> list: 結果なし
+    list -> manager: 「該当する社員が見つかりませんでした」表示
+    
+else 検索結果が多すぎる場合
+    db -> search: 大量結果
+    search -> list: 上位50件 + 警告
+    list -> manager: 結果表示 + 絞り込み推奨メッセージ
+    
+else システムエラーの場合
+    db -> search: エラー
+    search -> list: エラー情報
+    list -> manager: システムエラーメッセージ表示
+end
+
+deactivate db
+deactivate search
+deactivate list
+
+@enduml

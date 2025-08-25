@@ -1,0 +1,87 @@
+@startuml UC006_社員個別プロフィール画面
+
+title UC006: 社員個別プロフィール画面フロー
+
+actor ユーザー
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "社員サービス" as Employee
+participant "特性データサービス" as Trait
+participant "AI生成サービス" as AI
+database "社員DB" as DB
+database "特性DB" as TraitDB
+
+== プロフィール画面表示 ==
+
+ユーザー -> UI: 社員選択
+UI -> Auth: 権限確認
+Auth -> UI: 権限情報
+
+alt 権限あり
+    UI -> Employee: 社員情報取得
+    Employee -> DB: 基本情報取得
+    DB -> Employee: 社員データ
+    Employee -> UI: 基本情報
+
+    UI -> Trait: 特性データ取得
+    Trait -> TraitDB: SF・FFS取得
+    TraitDB -> Trait: 特性データ
+    Trait -> UI: 特性情報
+
+    UI -> AI: AI解説取得
+    AI -> AI: 解説文生成
+    AI -> UI: 解説文
+
+    UI -> ユーザー: プロフィール画面表示
+else 権限なし
+    UI -> ユーザー: アクセス拒否
+end
+
+== 編集機能 ==
+
+ユーザー -> UI: 編集ボタンクリック
+UI -> Auth: 編集権限確認
+Auth -> UI: 編集権限
+
+alt 編集権限あり
+    UI -> ユーザー: 編集フォーム表示
+    ユーザー -> UI: 編集内容入力
+    UI -> UI: バリデーション
+    
+    alt バリデーション成功
+        UI -> Employee: データ更新
+        Employee -> DB: 更新実行
+        DB -> Employee: 更新結果
+        Employee -> UI: 更新完了
+        UI -> ユーザー: 更新成功表示
+    else バリデーション失敗
+        UI -> ユーザー: エラーメッセージ表示
+    end
+else 編集権限なし
+    UI -> ユーザー: 編集不可表示
+end
+
+== AI解説再生成 ==
+
+ユーザー -> UI: 解説更新ボタン
+UI -> Trait: 最新特性データ取得
+Trait -> TraitDB: データ取得
+TraitDB -> Trait: 最新データ
+Trait -> UI: 特性情報
+
+UI -> AI: 解説再生成リクエスト
+AI -> AI: 最新データで解説生成
+AI -> UI: 新しい解説文
+
+UI -> ユーザー: 更新された解説表示
+
+== 例外処理 ==
+
+note over UI, AI
+各ステップでエラーが発生した場合：
+- エラーメッセージ表示
+- ログ記録
+- 適切な画面遷移
+end note
+
+@enduml

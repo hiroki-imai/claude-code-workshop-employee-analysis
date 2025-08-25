@@ -1,0 +1,168 @@
+@startuml UC008_相性診断機能
+
+title UC008: 相性診断機能フロー
+
+actor ユーザー
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "相性診断サービス" as Compat
+participant "分析エンジン" as Analysis
+participant "AI生成サービス" as AI
+participant "可視化サービス" as Visual
+database "社員DB" as DB
+database "特性DB" as TraitDB
+database "診断履歴DB" as DiagDB
+
+== 診断開始 ==
+
+ユーザー -> UI: 「相性診断」メニュー選択
+UI -> Auth: 権限確認
+Auth -> UI: 権限情報
+
+UI -> DB: 選択可能社員一覧取得
+DB -> UI: 社員一覧（権限フィルタ済み）
+UI -> ユーザー: 1人目選択画面
+
+ユーザー -> UI: 1人目社員選択
+UI -> ユーザー: 2人目選択画面（1人目除外）
+
+ユーザー -> UI: 2人目社員選択
+UI -> ユーザー: 診断確認画面
+
+note right
+- 選択した2名の基本情報
+- 診断オプション選択
+- 過去の診断履歴表示
+end note
+
+== 過去診断の確認 ==
+
+UI -> DiagDB: 過去の診断履歴検索
+DiagDB -> UI: 診断履歴
+
+alt 過去の診断結果あり
+    UI -> ユーザー: 「前回結果参照」オプション提示
+    ユーザー -> UI: 選択（新規診断/過去結果参照）
+    
+    alt 過去結果参照
+        UI -> DiagDB: 過去結果取得
+        DiagDB -> UI: 診断結果
+        UI -> ユーザー: 過去結果表示
+        note right: 診断完了（後続処理スキップ）
+    end
+end
+
+== 新規診断処理 ==
+
+ユーザー -> UI: 「診断開始」クリック
+UI -> Compat: 診断リクエスト
+
+Compat -> TraitDB: 1人目特性データ取得
+TraitDB -> Compat: 特性データ1
+
+Compat -> TraitDB: 2人目特性データ取得
+TraitDB -> Compat: 特性データ2
+
+Compat -> Compat: データ整合性チェック
+
+alt データ不足
+    Compat -> UI: データ不足警告
+    UI -> ユーザー: 「限定診断で継続」選択
+    ユーザー -> UI: 継続/中止選択
+    
+    alt 中止選択
+        UI -> ユーザー: 診断中止
+        note right: 処理終了
+    end
+end
+
+== 分析処理 ==
+
+Compat -> Analysis: 特性比較分析リクエスト
+Analysis -> Analysis: 類似度計算
+Analysis -> Analysis: 補完度計算
+Analysis -> Analysis: FFS差異分析
+Analysis -> Analysis: 摩擦ポイント検出
+Analysis -> Compat: 分析結果
+
+== 可視化処理 ==
+
+Compat -> Visual: 可視化リクエスト
+Visual -> Visual: レーダーチャート生成
+Visual -> Visual: 相性スコア算出
+Visual -> Visual: 差異グラフ生成
+Visual -> Visual: 補完関係図生成
+Visual -> Compat: 可視化データ
+
+== AI生成処理 ==
+
+Compat -> AI: 詳細分析リクエスト
+note right
+- 相性コメント生成
+- 協働アドバイス生成
+- コミュニケーション・ガイド生成
+- 衝突回避アドバイス生成
+end note
+
+AI -> AI: 自然言語解説生成
+AI -> Compat: AI分析結果
+
+== 結果統合・表示 ==
+
+Compat -> Compat: 診断結果統合
+Compat -> DiagDB: 診断結果保存
+DiagDB -> Compat: 保存完了
+
+Compat -> UI: 診断結果
+UI -> ユーザー: 結果表示画面
+
+note right
+- 相性スコア
+- 視覚的チャート
+- AI生成アドバイス
+- 詳細分析レポート
+end note
+
+== 結果の活用 ==
+
+ユーザー -> UI: 結果保存・共有選択
+
+opt PDF出力
+    UI -> Compat: PDF生成リクエスト
+    Compat -> Compat: PDFレポート生成
+    Compat -> UI: PDFファイル
+    UI -> ユーザー: PDFダウンロード
+end
+
+opt 結果共有
+    UI -> Auth: 共有権限確認
+    Auth -> UI: 共有権限
+    UI -> ユーザー: 共有オプション
+    ユーザー -> UI: 共有設定
+end
+
+== 例外処理 ==
+
+alt AI分析エラー
+    AI -> Compat: エラー通知
+    Compat -> UI: 基本分析結果のみ提供
+    UI -> ユーザー: 限定結果表示
+end
+
+alt データ不整合エラー
+    Analysis -> Compat: データエラー通知
+    Compat -> UI: エラー表示
+    UI -> ユーザー: 管理者への問い合わせ案内
+end
+
+alt 処理タイムアウト
+    Compat -> UI: タイムアウト通知
+    UI -> ユーザー: バックグラウンド処理選択
+    
+    opt バックグラウンド処理
+        Compat -> Compat: バックグラウンド実行
+        Compat -> UI: 完了時通知
+    end
+end
+
+@enduml

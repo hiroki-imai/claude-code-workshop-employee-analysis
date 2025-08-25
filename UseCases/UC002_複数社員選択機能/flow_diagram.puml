@@ -1,0 +1,65 @@
+@startuml
+title 複数社員選択によるチーム分析フロー
+
+actor マネージャー as manager
+participant "社員一覧画面" as list
+participant "選択状態管理" as selection
+participant "チームビルディング診断" as team_analysis
+
+manager -> list: 社員一覧画面表示
+activate list
+
+manager -> list: 分析対象社員の検索・絞り込み
+list -> manager: 絞り込み結果表示
+
+manager -> list: 社員チェックボックス選択
+activate selection
+list -> selection: 選択状態更新
+selection -> list: 選択数更新（例：5人選択中）
+list -> manager: 選択状況表示
+
+alt 追加で社員を選択する場合
+    manager -> list: 他の社員チェックボックス選択
+    list -> selection: 選択状態追加
+    selection -> list: 選択数更新
+    list -> manager: 更新された選択状況表示
+
+else 全員選択する場合
+    manager -> list: 「すべて選択」チェックボックス選択
+    list -> selection: 表示中の全社員を選択状態に
+    selection -> list: 選択数更新
+    list -> manager: 全員選択状態表示
+
+else 選択を解除する場合
+    manager -> list: 選択済み社員のチェックボックス再選択
+    list -> selection: 選択状態解除
+    selection -> list: 選択数更新
+    list -> manager: 更新された選択状況表示
+end
+
+manager -> list: 「選択した社員でチーム診断」ボタンクリック
+
+alt 選択数が適正な場合（2-20名）
+    list -> selection: 選択社員データ取得
+    selection -> team_analysis: 選択社員情報引き渡し
+    activate team_analysis
+    team_analysis -> manager: チーム診断画面表示
+    deactivate team_analysis
+    
+else 選択数が不足（2名未満）
+    list -> manager: 「チーム分析には2名以上の選択が必要です」メッセージ表示
+    
+else 選択数が多すぎる（20名超）
+    list -> manager: 「チーム分析は20名以下で実行してください」メッセージ表示
+    
+else 権限不足の社員が含まれる
+    list -> manager: 「権限のない社員が選択されています」メッセージ表示
+    
+else システムエラー
+    list -> manager: 「チーム診断機能が一時的に利用できません」メッセージ表示
+end
+
+deactivate selection
+deactivate list
+
+@enduml

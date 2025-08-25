@@ -1,0 +1,215 @@
+@startuml UC009_チームビルディング診断
+
+title UC009: チームビルディング診断フロー
+
+actor ユーザー
+participant "UI Layer" as UI
+participant "認証サービス" as Auth
+participant "チーム診断サービス" as Team
+participant "分析エンジン" as Analysis
+participant "AI生成サービス" as AI
+participant "可視化サービス" as Visual
+participant "レポート生成サービス" as Report
+database "社員DB" as DB
+database "特性DB" as TraitDB
+database "チーム履歴DB" as TeamDB
+
+== チーム構成設定 ==
+
+ユーザー -> UI: 「チーム診断」メニュー選択
+UI -> Auth: 権限確認
+Auth -> UI: 権限情報
+
+UI -> ユーザー: 構成設定画面
+ユーザー -> UI: 設定方法選択
+note right
+- 手動選択
+- 部署選択
+- プロジェクト選択
+end note
+
+alt 手動選択
+    UI -> DB: 選択可能社員一覧取得
+    DB -> UI: 社員一覧（権限フィルタ済み）
+    UI -> ユーザー: 社員選択画面
+    ユーザー -> UI: メンバー選択（2-20名）
+    
+else 部署選択
+    UI -> DB: 部署一覧取得
+    DB -> UI: 部署リスト
+    UI -> ユーザー: 部署選択画面
+    ユーザー -> UI: 部署選択
+    UI -> DB: 部署メンバー取得
+    DB -> UI: メンバー一覧
+    
+else プロジェクト選択
+    UI -> TeamDB: 過去チーム履歴取得
+    TeamDB -> UI: プロジェクト履歴
+    UI -> ユーザー: プロジェクト選択画面
+    ユーザー -> UI: プロジェクト選択
+    UI -> TeamDB: プロジェクトメンバー取得
+    TeamDB -> UI: メンバー一覧
+end
+
+UI -> ユーザー: チーム確認画面
+note right
+- 選択メンバーサマリー
+- 診断オプション
+- チーム名設定
+end note
+
+== 既存チーム再分析チェック ==
+
+UI -> TeamDB: 類似チーム検索
+TeamDB -> UI: 過去診断結果
+
+alt 類似チーム存在
+    UI -> ユーザー: 「過去結果参照」オプション提示
+    ユーザー -> UI: 選択（新規分析/差分分析/過去参照）
+    
+    alt 過去結果参照
+        UI -> TeamDB: 過去結果取得
+        TeamDB -> UI: 診断結果
+        UI -> ユーザー: 過去結果表示
+        note right: 分析完了（後続処理スキップ）
+    end
+end
+
+== 特性データ収集 ==
+
+ユーザー -> UI: 「診断開始」クリック
+UI -> Team: 診断リクエスト
+Team -> UI: 進捗画面表示
+
+loop 各メンバー
+    Team -> TraitDB: 特性データ取得
+    TraitDB -> Team: 個別特性データ
+end
+
+Team -> Team: データ整合性チェック
+
+alt データ不足検出
+    Team -> UI: データ不足警告
+    UI -> ユーザー: 不足データ表示
+    ユーザー -> UI: 分析継続選択
+    
+    alt 中止選択
+        Team -> UI: 分析中止
+        UI -> ユーザー: 中止メッセージ
+        note right: 処理終了
+    end
+end
+
+== チーム分析実行 ==
+
+Team -> Analysis: チーム分析リクエスト
+Analysis -> Analysis: 資質分布分析
+Analysis -> Analysis: FFS因子分析
+Analysis -> Analysis: 多様性指標計算
+Analysis -> Analysis: バランス評価
+Analysis -> Analysis: 相性マトリックス計算
+Analysis -> Analysis: 役割適性分析
+Analysis -> Analysis: 潜在課題検出
+Analysis -> Team: 分析結果
+
+== 可視化処理 ==
+
+Team -> Visual: 可視化リクエスト
+Visual -> Visual: ダッシュボード生成
+Visual -> Visual: 分布チャート生成
+Visual -> Visual: レーダーチャート生成
+Visual -> Visual: ヒートマップ生成
+Visual -> Visual: バランス評価チャート生成
+Visual -> Team: 可視化データ
+
+== AI分析・レポート生成 ==
+
+Team -> AI: 詳細分析リクエスト
+note right
+- チーム特性統合評価
+- 協働パターン予測
+- パフォーマンス予測
+- 最適化提案生成
+end note
+
+AI -> AI: 自然言語レポート生成
+AI -> Team: AI分析結果
+
+Team -> Team: 結果統合処理
+Team -> TeamDB: 診断結果保存
+TeamDB -> Team: 保存完了
+
+== 結果表示・活用 ==
+
+Team -> UI: 診断結果
+UI -> ユーザー: 結果表示画面
+
+note right
+- チーム特性ダッシュボード
+- 詳細分析チャート
+- AI生成レポート
+- インタラクティブ機能
+end note
+
+== 結果出力・共有 ==
+
+ユーザー -> UI: 出力・共有選択
+
+opt PDF/Excel出力
+    UI -> Report: レポート生成リクエスト
+    Report -> Report: 文書生成処理
+    Report -> UI: 生成ファイル
+    UI -> ユーザー: ファイルダウンロード
+end
+
+opt 結果共有
+    UI -> Auth: 共有権限確認
+    Auth -> UI: 共有権限
+    UI -> ユーザー: 共有設定画面
+    ユーザー -> UI: 共有対象選択
+    UI -> Team: 共有実行
+end
+
+== シミュレーション機能 ==
+
+opt メンバー追加・削除シミュレーション
+    ユーザー -> UI: シミュレーション開始
+    UI -> ユーザー: メンバー変更画面
+    ユーザー -> UI: 仮想変更実行
+    UI -> Team: 差分分析リクエスト
+    Team -> Analysis: 差分分析実行
+    Analysis -> Team: 差分結果
+    Team -> UI: 比較結果
+    UI -> ユーザー: Before/After比較表示
+end
+
+== 例外処理 ==
+
+alt メンバー数制限エラー
+    Team -> UI: 人数制限エラー
+    UI -> ユーザー: 適切な人数範囲表示
+    UI -> ユーザー: 推奨チームサイズ提案
+end
+
+alt 権限エラー
+    Auth -> UI: 権限不足エラー
+    UI -> ユーザー: 権限外メンバー除外
+    UI -> ユーザー: 権限申請案内
+end
+
+alt AI分析エラー
+    AI -> Team: 分析エラー通知
+    Team -> UI: 基本分析結果のみ提供
+    UI -> ユーザー: 限定結果表示
+end
+
+alt 大規模チーム処理
+    Team -> Team: 大規模チームモード切り替え
+    Team -> Analysis: サブチーム分析実行
+    Analysis -> Team: サブチーム結果
+    Team -> Analysis: 全体統合分析
+    Analysis -> Team: 統合結果
+    Team -> UI: 階層的結果表示
+end
+
+@enduml

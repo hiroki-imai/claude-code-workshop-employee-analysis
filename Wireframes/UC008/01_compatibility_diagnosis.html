@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC008: 相性診断機能</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-6xl mx-auto p-6" x-data="compatibilityData()">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">相性診断</h1>
+            <p class="text-gray-600">2名の社員の特性を比較し、相性や協働性を分析します</p>
+        </div>
+
+        <!-- Employee Selection -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6" x-show="step === 1">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">社員選択</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Employee 1 -->
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4" :class="employee1.id ? 'border-blue-500 bg-blue-50' : ''">
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">社員1</h3>
+                    <div x-show="!employee1.id" class="text-center">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <button @click="showEmployeeModal = 1" class="text-blue-600 hover:text-blue-800 font-medium">
+                            社員を選択
+                        </button>
+                    </div>
+                    <div x-show="employee1.id" class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                <span class="text-white font-semibold" x-text="employee1.name ? employee1.name.split(' ')[0] : ''"></span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900" x-text="employee1.name"></h4>
+                                <p class="text-sm text-gray-600" x-text="employee1.department + ' / ' + employee1.position"></p>
+                            </div>
+                        </div>
+                        <button @click="employee1 = {}" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Employee 2 -->
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4" :class="employee2.id ? 'border-green-500 bg-green-50' : ''">
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">社員2</h3>
+                    <div x-show="!employee2.id" class="text-center">
+                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <button @click="showEmployeeModal = 2" class="text-green-600 hover:text-green-800 font-medium">
+                            社員を選択
+                        </button>
+                    </div>
+                    <div x-show="employee2.id" class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                                <span class="text-white font-semibold" x-text="employee2.name ? employee2.name.split(' ')[0] : ''"></span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900" x-text="employee2.name"></h4>
+                                <p class="text-sm text-gray-600" x-text="employee2.department + ' / ' + employee2.position"></p>
+                            </div>
+                        </div>
+                        <button @click="employee2 = {}" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnosis Options -->
+            <div class="mt-6" x-show="employee1.id && employee2.id">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">診断オプション</h3>
+                <div class="space-y-2">
+                    <label class="flex items-center">
+                        <input type="radio" name="diagnosisType" value="basic" x-model="diagnosisType" class="mr-3">
+                        <span>基本診断（類似度・相性スコア）</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" name="diagnosisType" value="detailed" x-model="diagnosisType" class="mr-3">
+                        <span>詳細診断（AI分析・協働アドバイス含む）</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-end mt-6" x-show="employee1.id && employee2.id">
+                <button @click="startDiagnosis" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    診断開始
+                </button>
+            </div>
+        </div>
+
+        <!-- Diagnosis Results -->
+        <div class="space-y-6" x-show="step === 2">
+            <!-- Compatibility Score -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">相性スコア</h2>
+                <div class="text-center">
+                    <div class="inline-flex items-center justify-center w-32 h-32 bg-gradient-to-br from-blue-500 to-green-500 rounded-full mb-4">
+                        <span class="text-3xl font-bold text-white">82%</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">良好な相性</h3>
+                    <p class="text-gray-600">協働により相互補完的な効果が期待できます</p>
+                </div>
+            </div>
+
+            <!-- Comparison Chart -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">FFS特性比較</h2>
+                <div class="relative h-64">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Traits Comparison -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">ストレングスファインダー比較</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h3 class="font-semibold text-blue-900 mb-2" x-text="employee1.name + ' の上位資質'"></h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">責任感</span>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">1位</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">達成欲</span>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">2位</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">調和性</span>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">3位</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h3 class="font-semibold text-green-900 mb-2" x-text="employee2.name + ' の上位資質'"></h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">戦略性</span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">1位</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">学習欲</span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">2位</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">分析思考</span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">3位</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Common & Different Traits -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">共通点</h2>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span class="text-sm">高い責任感と信頼性</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span class="text-sm">チームワークを重視</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span class="text-sm">継続的な成長志向</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">補完関係</h2>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span class="text-sm">実行力 ← → 戦略性</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span class="text-sm">感情的判断 ← → 論理的思考</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span class="text-sm">安定志向 ← → 変化対応</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Analysis -->
+            <div class="bg-white rounded-lg shadow p-6" x-show="diagnosisType === 'detailed'">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">AI分析結果</h2>
+                <div class="space-y-6">
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h3 class="font-semibold text-blue-900 mb-2">相性分析</h3>
+                        <p class="text-sm text-gray-700 leading-relaxed">
+                            田中さんの実行力と佐藤さんの戦略性は非常に良い補完関係にあります。
+                            田中さんの責任感と継続性が、佐藤さんの戦略的思考を確実に実行に移すことができ、
+                            双方の強みを活かした効果的な協働が期待できます。
+                        </p>
+                    </div>
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h3 class="font-semibold text-green-900 mb-2">協働アドバイス</h3>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• 田中さんは実行計画の立案、佐藤さんは戦略的方向性の設定を担当</li>
+                            <li>• 定期的な進捗確認会議で情報共有と調整を行う</li>
+                            <li>• 意思決定時は両者の観点を十分に議論してから進める</li>
+                        </ul>
+                    </div>
+                    <div class="border-l-4 border-yellow-500 pl-4">
+                        <h3 class="font-semibold text-yellow-900 mb-2">注意点</h3>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• 田中さんの慎重さと佐藤さんの積極性で速度感にズレが生じる可能性</li>
+                            <li>• 感情的判断と論理的判断の違いによる意見の対立に注意</li>
+                            <li>• お互いの判断基準の違いを理解し、尊重することが重要</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-between">
+                <button @click="step = 1" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50">
+                    新しい診断
+                </button>
+                <div class="flex space-x-2">
+                    <button @click="saveDiagnosis" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        結果を保存
+                    </button>
+                    <button @click="downloadPDF" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        PDFダウンロード
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Selection Modal -->
+        <div x-show="showEmployeeModal > 0" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+                <div class="p-6 border-b">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">
+                            社員選択 (社員<span x-text="showEmployeeModal"></span>)
+                        </h3>
+                        <button @click="showEmployeeModal = 0" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-3">
+                        <template x-for="emp in employeeList" :key="emp.id">
+                            <div class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                                 @click="selectEmployee(emp)"
+                                 :class="(showEmployeeModal === 1 && employee1.id === emp.id) || (showEmployeeModal === 2 && employee2.id === emp.id) ? 'border-blue-500 bg-blue-50' : ''">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center">
+                                        <span class="text-white text-sm font-semibold" x-text="emp.name.split(' ')[0]"></span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900" x-text="emp.name"></h4>
+                                        <p class="text-sm text-gray-600" x-text="emp.department + ' / ' + emp.position"></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-1">
+                                    <template x-for="trait in emp.traits.slice(0, 2)" :key="trait">
+                                        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded" x-text="trait"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function compatibilityData() {
+            return {
+                step: 1, // 1: selection, 2: results
+                showEmployeeModal: 0,
+                diagnosisType: 'basic',
+                employee1: {},
+                employee2: {},
+                employeeList: [
+                    {
+                        id: 1,
+                        name: '田中 太郎',
+                        department: '営業部',
+                        position: '主任',
+                        traits: ['責任感', '達成欲', '調和性']
+                    },
+                    {
+                        id: 2,
+                        name: '佐藤 花子',
+                        department: '企画部',
+                        position: '課長',
+                        traits: ['戦略性', '学習欲', '分析思考']
+                    },
+                    {
+                        id: 3,
+                        name: '山田 次郎',
+                        department: '技術部',
+                        position: '係長',
+                        traits: ['内省', '慎重さ', '個別化']
+                    }
+                ],
+                
+                selectEmployee(employee) {
+                    if (this.showEmployeeModal === 1) {
+                        if (employee.id === this.employee2.id) {
+                            alert('同じ社員は選択できません');
+                            return;
+                        }
+                        this.employee1 = employee;
+                    } else if (this.showEmployeeModal === 2) {
+                        if (employee.id === this.employee1.id) {
+                            alert('同じ社員は選択できません');
+                            return;
+                        }
+                        this.employee2 = employee;
+                    }
+                    this.showEmployeeModal = 0;
+                },
+                
+                startDiagnosis() {
+                    this.step = 2;
+                    this.$nextTick(() => {
+                        this.initChart();
+                    });
+                },
+                
+                initChart() {
+                    const ctx = document.getElementById('comparisonChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'radar',
+                        data: {
+                            labels: ['凝縮性', '受容性', '弁別性', '拡散性', '保全性'],
+                            datasets: [{
+                                label: this.employee1.name,
+                                data: [8, 6, 4, 7, 9],
+                                borderColor: 'rgb(59, 130, 246)',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                borderWidth: 2
+                            }, {
+                                label: this.employee2.name,
+                                data: [5, 8, 9, 6, 4],
+                                borderColor: 'rgb(34, 197, 94)',
+                                backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            },
+                            scales: {
+                                r: {
+                                    beginAtZero: true,
+                                    max: 10
+                                }
+                            }
+                        }
+                    });
+                },
+                
+                saveDiagnosis() {
+                    alert('診断結果を保存しました');
+                },
+                
+                downloadPDF() {
+                    alert('PDFファイルをダウンロードします');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
